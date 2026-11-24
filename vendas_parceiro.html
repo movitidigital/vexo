@@ -1718,7 +1718,7 @@ window.salvarAgora = function() {
     email: document.getElementById("email").value,
     contatoFinanceiro: document.getElementById("contatoFinanceiro").value,
     modalidade: document.getElementById('modalidades-selecionadas').value,
-    dataVenc: document.getElementById("dataVenc").value,
+    dataVenc: parseInt(document.getElementById("dataVenc").value, 10),
     dataVenda: dataVenda,
     obs: document.getElementById("obs") ? document.getElementById("obs").value : "",
     statusPedido: "PENDENTE DE INPUT",
