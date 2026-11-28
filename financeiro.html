@@ -1653,150 +1653,135 @@ ${!espelhoLiberado ? `
   async function abrirExtratoCargo(cargo, mes, ano) {
     const sb = getSb();
     if (!sb) return;
+    
     toast(`⏳ Gerando extrato de ${cargo}...`, 'info');
 
     try {
       const { data, error } = await sb.rpc('admin_extrato_cargo', {
-        p_cargo: cargo, p_mes: parseInt(mes, 10), p_ano: parseInt(ano, 10)
+        p_cargo: cargo, 
+        p_mes: parseInt(mes, 10), 
+        p_ano: parseInt(ano, 10)
       });
+      
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.message || 'Erro');
+      if (!data?.success) throw new Error(data?.message || 'Erro ao carregar extrato');
 
- const loja = data.loja || { vendas: [] };
-const tbp = data.tbp || { vendas: [] };
-const mg = data.meta_gerencial || {};
-const metaLoja = data.meta_loja || {};
-const faixasLoja = data.faixas_loja || {};
+      // 🛡️ BLINDAGEM DE DADOS
+      const loja = data.loja || {};
+      const tbp = data.tbp || {};
+      const mg = data.meta_gerencial || {};
+      const metaLoja = data.meta_loja || {};
 
-// ═══════════════════════════════════════════════════════════════
-// 🎯 FIX v3 · BÔNUS PORTABILIDADE NO EXTRATO DE CARGOS
-// ───────────────────────────────────────────────────────────────
-// 1. Detecta portabilidade de forma tolerante
-// 2. Descobre a faixa da loja em várias fontes + fallback
-//    via admin_resumo_equipe + cálculo local
-// ═══════════════════════════════════════════════════════════════
-const isPort = (v) => {
-  if (!v) return false;
-  if (v.is_port === true || v.isPort === true || v.portado === true) return true;
-  if (String(v.tipo || '').toUpperCase().includes('PORT')) return true;
-  const txt = `${v.modalidade || ''} ${v.plano || ''} ${v.descricao || ''}`.toUpperCase();
-  return /PORT(A|ADO|AB|IN|-IN)/.test(txt);
-};
+      // ═══════════════════════════════════════════════════════════════
+      // 🎯 FIX v3 · BÔNUS PORTABILIDADE NO EXTRATO DE CARGOS
+      // ═══════════════════════════════════════════════════════════════
+      const isPort = (v) => {
+        if (!v) return false;
+        if (v.is_port === true || v.isPort === true || v.portado === true) return true;
+        if (String(v.tipo || '').toUpperCase().includes('PORT')) return true;
+        const txt = `${v.modalidade || ''} ${v.plano || ''} ${v.descricao || ''}`.toUpperCase();
+        return /PORT(A|ADO|AB|IN|-IN)/.test(txt);
+      };
 
-const lojaVendas     = loja.vendas || [];
-const tbpVendas      = tbp.vendas || [];
-const lojaPortVendas = lojaVendas.filter(isPort);
-const tbpPortVendas  = tbpVendas.filter(isPort);
+      // Garante que sempre teremos arrays válidos
+      const lojaVendas     = Array.isArray(loja.vendas) ? loja.vendas : [];
+      const tbpVendas      = Array.isArray(tbp.vendas) ? tbp.vendas : [];
+      const lojaPortVendas = lojaVendas.filter(isPort);
+      const tbpPortVendas  = tbpVendas.filter(isPort);
 
-// 🔍 DEBUG — olhe isso no console pra confirmar
-console.log('🧪 [CARGO] 1ª venda LOJA:', lojaVendas[0]);
-console.log('🧪 [CARGO] 1ª venda TBP :', tbpVendas[0]);
-console.log('🧪 [CARGO] Detectadas  :', {
-  loja_total: lojaVendas.length, loja_port: lojaPortVendas.length,
-  tbp_total: tbpVendas.length,  tbp_port: tbpPortVendas.length
-});
-console.log('🧪 [CARGO] faixas_loja  :', data.faixas_loja);
+      console.log('🧪 [CARGO] 1ª venda LOJA:', lojaVendas[0]);
+      console.log('🧪 [CARGO] 1ª venda TBP :', tbpVendas[0]);
+      console.log('🧪 [CARGO] Detectadas  :', {
+        loja_total: lojaVendas.length, loja_port: lojaPortVendas.length,
+        tbp_total: tbpVendas.length,  tbp_port: tbpPortVendas.length
+      });
 
-// 1) Descobrir faixa de portabilidade da loja
-let faixaPort =
-      data?.faixas_loja?.port
-   || data?.faixa_port
-   || metaLoja?.faixa_port
-   || data?.loja?.faixa_port
-   || null;
+      // 1) Descobrir faixa de portabilidade da loja
+      let faixaPort =
+            data?.faixas_loja?.port
+         || data?.faixa_port
+         || metaLoja?.faixa_port
+         || data?.loja?.faixa_port
+         || null;
 
-// 2) Fallback A: pegar do admin_resumo_equipe
-if (!faixaPort) {
-  try {
-    const { data: resumo } = await sb.rpc('admin_resumo_equipe', {
-      p_mes: parseInt(mes, 10), p_ano: parseInt(ano, 10)
-    });
-    faixaPort = resumo?.totais?.loja_faixa_port || null;
-    console.log('🔎 [CARGO] faixaPort via admin_resumo_equipe:', faixaPort);
-  } catch (e) { console.warn('[CARGO] resumo_equipe falhou:', e); }
-}
+      // 2) Fallback A: pegar do admin_resumo_equipe
+      if (!faixaPort) {
+        try {
+          const { data: resumo } = await sb.rpc('admin_resumo_equipe', {
+            p_mes: parseInt(mes, 10), p_ano: parseInt(ano, 10)
+          });
+          faixaPort = resumo?.totais?.loja_faixa_port || null;
+          console.log('🔎 [CARGO] faixaPort via admin_resumo_equipe:', faixaPort);
+        } catch (e) { console.warn('[CARGO] resumo_equipe falhou:', e); }
+      }
 
-// 3) Fallback B: calcular localmente pelo realizado x metas
-if (!faixaPort && metaLoja?.port_target) {
-  const realizadoPort = lojaPortVendas.reduce((a,v)=>a+Number(v.valor||0),0)
-                      + tbpPortVendas.reduce((a,v)=>a+Number(v.valor||0),0);
-  const t  = Number(metaLoja.port_target) || 0;
-  const mn = Number(metaLoja.port_min)    || t * 0.7;
-  const sp = Number(metaLoja.port_sup)    || t * 1.5;
-  if      (realizadoPort >= sp) faixaPort = 'SUP';
-  else if (realizadoPort >= t)  faixaPort = 'TARGET';
-  else if (realizadoPort >= mn) faixaPort = 'MIN';
-  else                          faixaPort = 'PENALIDADE';
-  console.log('🔎 [CARGO] faixaPort calculada localmente:', faixaPort, '| realizado:', realizadoPort);
-}
+      // 3) Fallback B: calcular localmente pelo realizado x metas
+      if (!faixaPort && metaLoja?.port_target) {
+        const realizadoPort = lojaPortVendas.reduce((a,v)=>a+Number(v.valor||0),0)
+                            + tbpPortVendas.reduce((a,v)=>a+Number(v.valor||0),0);
+        const t  = Number(metaLoja.port_target) || 0;
+        const mn = Number(metaLoja.port_min)    || t * 0.7;
+        const sp = Number(metaLoja.port_sup)    || t * 1.5;
+        if      (realizadoPort >= sp) faixaPort = 'SUP';
+        else if (realizadoPort >= t)  faixaPort = 'TARGET';
+        else if (realizadoPort >= mn) faixaPort = 'MIN';
+        else                          faixaPort = 'PENALIDADE';
+        console.log('🔎 [CARGO] faixaPort calculada localmente:', faixaPort, '| realizado:', realizadoPort);
+      }
 
-// 4) Aplicar o % correspondente
-let pctPort = 0;
-try {
-  const { data: cfgResp } = await sb.rpc('admin_config_faixas_get');
-  const faixasCfg = cfgResp?.faixas || [];
-  const cfgPort = faixasCfg.find(f => f.modalidade === 'PORTABILIDADE') || {};
-  if      (faixaPort === 'SUP')    pctPort = Number(cfgPort.faixa_sup)    || 0;
-  else if (faixaPort === 'TARGET') pctPort = Number(cfgPort.faixa_target) || 0;
-  else if (faixaPort === 'MIN')    pctPort = Number(cfgPort.faixa_min)    || 0;
-  console.log('🎯 [CARGO] faixaPort final:', faixaPort, '| pctPort:', pctPort, '| cfgPort:', cfgPort);
-} catch (e) {
-  console.warn('[CARGO] falha ao aplicar pctPort:', e);
-}
+      // 4) Aplicar o % correspondente
+      let pctPort = 0;
+      try {
+        const { data: cfgResp } = await sb.rpc('admin_config_faixas_get');
+        const faixasCfg = cfgResp?.faixas || [];
+        const cfgPort = faixasCfg.find(f => f.modalidade === 'PORTABILIDADE') || {};
+        if      (faixaPort === 'SUP')    pctPort = Number(cfgPort.faixa_sup)    || 0;
+        else if (faixaPort === 'TARGET') pctPort = Number(cfgPort.faixa_target) || 0;
+        else if (faixaPort === 'MIN')    pctPort = Number(cfgPort.faixa_min)    || 0;
+      } catch (e) {
+        console.warn('[CARGO] falha ao aplicar pctPort:', e);
+      }
 
-// ═══════════════════════════════════════════════════════════════
-// 🎯 REGRAS DE COMISSÃO POR CARGO (Política vigente)
-// ───────────────────────────────────────────────────────────────
-// BACKOFFICE:
-//   • Loja → % da faixa da loja (MIN/TARGET/SUP)
-//   • TBP  → 10% fixo
-//
-// GERENTE (itens 5.1 e 5.2 da política):
-//   • Sem meta gerencial: Loja 10%  | TBP 8%
-//   • Com meta gerencial: Loja 80%  | TBP 30%
-//   (portabilidade segue a mesma taxa da origem)
-// ═══════════════════════════════════════════════════════════════
-const PCT_TBP_BACKOFFICE = 10;
+      // ═══════════════════════════════════════════════════════════════
+      // 🎯 REGRAS DE COMISSÃO POR CARGO
+      // ═══════════════════════════════════════════════════════════════
+      const PCT_TBP_BACKOFFICE = 10;
+      let pctLojaFat, pctTbpFat, pctLojaPort, pctTbpPort;
 
-let pctLojaFat, pctTbpFat, pctLojaPort, pctTbpPort;
+      if (cargo === 'GERENTE') {
+        const metaBatida = !!mg.bateu;
+        pctLojaFat  = metaBatida ? 80 : 10;
+        pctTbpFat   = metaBatida ? 30 : 8;
+        pctLojaPort = 0;
+        pctTbpPort  = 0;
+      } else {
+        pctLojaFat  = Number(loja.percentual_aplicado) || 0;
+        pctTbpFat   = PCT_TBP_BACKOFFICE;
+        pctLojaPort = pctPort;
+        pctTbpPort  = PCT_TBP_BACKOFFICE;
+      }
 
-if (cargo === 'GERENTE') {
-  const metaBatida = !!mg.bateu;
-  pctLojaFat  = metaBatida ? 80 : 10;
-  pctTbpFat   = metaBatida ? 30 : 8;
-  pctLojaPort = 0;
-  pctTbpPort  = 0;
-} else {
-  // Backoffice: loja usa faixa da loja; TBP 10% fixo
-  pctLojaFat  = Number(loja.percentual_aplicado) || 0;
-  pctTbpFat   = PCT_TBP_BACKOFFICE;
-  pctLojaPort = pctPort;                 // portabilidade usa faixa específica
-  pctTbpPort  = PCT_TBP_BACKOFFICE;
-}
+      const lojaFatValor  = lojaVendas.reduce((a, v) => a + Number(v.valor || 0), 0);
+      const tbpFatValor   = tbpVendas.reduce((a, v) => a + Number(v.valor || 0), 0);
+      const lojaPortValor = lojaPortVendas.reduce((a, v) => a + Number(v.valor || 0), 0);
+      const tbpPortValor  = tbpPortVendas.reduce((a, v) => a + Number(v.valor || 0), 0);
 
-const lojaFatValor  = lojaVendas.reduce((a, v) => a + Number(v.valor || 0), 0);
-const tbpFatValor   = tbpVendas.reduce((a, v) => a + Number(v.valor || 0), 0);
-const lojaPortValor = lojaPortVendas.reduce((a, v) => a + Number(v.valor || 0), 0);
-const tbpPortValor  = tbpPortVendas.reduce((a, v) => a + Number(v.valor || 0), 0);
+      const lojaFatCom  = lojaFatValor  * pctLojaFat  / 100;
+      const tbpFatCom   = tbpFatValor   * pctTbpFat   / 100;
+      const lojaPortCom = lojaPortValor * pctLojaPort / 100;
+      const tbpPortCom  = tbpPortValor  * pctTbpPort  / 100;
 
-const lojaFatCom  = lojaFatValor  * pctLojaFat  / 100;
-const tbpFatCom   = tbpFatValor   * pctTbpFat   / 100;
-const lojaPortCom = lojaPortValor * pctLojaPort / 100;
-const tbpPortCom  = tbpPortValor  * pctTbpPort  / 100;
+      const totalGeral  = lojaFatCom + tbpFatCom + lojaPortCom + tbpPortCom;
 
-const totalPortCom = lojaPortCom + tbpPortCom;
-const totalGeral   = lojaFatCom + tbpFatCom + lojaPortCom + tbpPortCom;
-
-console.log('💰 [CARGO] Totais finais:', {
-  cargo, metaBatida: !!mg.bateu,
-  pctLojaFat, pctTbpFat, pctLojaPort, pctTbpPort,
-  lojaFatValor, tbpFatValor, lojaPortValor, tbpPortValor,
-  lojaFatCom, tbpFatCom, lojaPortCom, tbpPortCom,
-  totalPortCom, totalGeral
-});
       const mesNome = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'][parseInt(mes,10) - 1];
+      
+      // Helpers de formatação
       const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
+      const formatarData = (d) => {
+        if (!d) return '—';
+        if (d.includes('-')) { const p = d.split(' ')[0].split('-'); return `${p[2]}/${p[1]}/${p[0]}`; }
+        return d;
+      };
       const faixaLabel = (f) => ({'SUP': '🚀 SUPERADO','TARGET': '🎯 TARGET','MIN': '✅ MÍNIMO','PENALIDADE': '⚠️ PENALIDADE'})[f] || f;
 
       const nomeCargo = cargo === 'BACKOFFICE' ? 'Backoffice Comercial' : 'Gerente SMB';
@@ -1818,13 +1803,12 @@ console.log('💰 [CARGO] Totais finais:', {
         }
 
         let somaV = 0, somaC = 0;
-       const rows = vendas.map(v => {
-  const valor = Number(v.valor || 0);
-  // Recalcula com o % informado (mesma lógica do extrato do consultor)
-  const com = valor * Number(pctAplicado || 0) / 100;
-  somaV += valor; somaC += com;
+        const rows = vendas.map(v => {
+          const valor = Number(v.valor || 0);
+          const com = valor * Number(pctAplicado || 0) / 100;
+          somaV += valor; somaC += com;
           return `<tr>
-            <td>${v.data || '—'}</td>
+            <td>${formatarData(v.data)}</td>
             <td>${v.cliente || '—'}</td>
             <td>${v.cnpj || '—'}</td>
             <td>${v.modalidade || '—'}</td>
@@ -1873,13 +1857,13 @@ console.log('💰 [CARGO] Totais finais:', {
   .info-meta { background: ${mg.bateu ? '#ecfdf5' : '#fef3c7'}; border: 1px solid ${mg.bateu ? '#bbf7d0' : '#fde68a'}; color: ${mg.bateu ? '#065f46' : '#92400e'}; }
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 26px; }
   .kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; text-align: center; }
-.kpi small { display: block; font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; } .kpi div { font-size: 15px; font-weight: 800; color: #1e3c72; } .kpi.destaque { background: #0f172a; border-color: #0f172a; } .kpi.destaque small { color: #94a3b8; } .kpi.destaque div { color: #38ef7d; font-size: 18px; }  .kpi div { font-size: 15px; font-weight: 800; color: #1e3c72; }
+  .kpi small { display: block; font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .kpi div { font-size: 15px; font-weight: 800; color: #1e3c72; }
   .kpi.destaque { background: #0f172a; border-color: #0f172a; }
   .kpi.destaque small { color: #94a3b8; }
-  .sections-wrap { display: block; width: 100%; clear: both; }
   .kpi.destaque div { color: #38ef7d; font-size: 18px; }
-  .sect { background: white; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 22px; overflow: hidden; }
-  .sect { display: block; width: 100%; clear: both; box-sizing: border-box; background: white; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 22px; overflow: hidden; }
+  .sections-wrap { display: block; width: 100%; clear: both; }
+  .sect { display: block; width: 100%; clear: both; background: white; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 22px; overflow: hidden; }
   .sect-head { color: white; padding: 10px 16px; font-weight: 800; font-size: 12px; letter-spacing: 0.5px; display: flex; justify-content: space-between; align-items: center; }
   .sect-head span:last-child { background: rgba(255,255,255,0.2); padding: 3px 10px; border-radius: 12px; font-size: 10px; }
   table { width: 100%; border-collapse: collapse; font-size: 10px; }
@@ -1924,9 +1908,9 @@ console.log('💰 [CARGO] Totais finais:', {
 ${cargo === 'BACKOFFICE' ? `
   <div class="info-bloco info-loja">
     <strong>🏢 FATURAMENTO DA LOJA · ${mesNome}/${ano}</strong><br>
-    Realizado: <strong>R$ ${fmtBRL(loja.faturamento)}</strong> em ${loja.qtd_linhas} linha(s)<br>
+    Realizado: <strong>R$ ${fmtBRL(loja.faturamento)}</strong> em ${loja.qtd_linhas || 0} linha(s)<br>
     Meta Mínima: <strong>R$ ${fmtBRL(metaLoja.fat_min)}</strong> · Target: <strong>R$ ${fmtBRL(metaLoja.fat_target)}</strong> · Superado: <strong>R$ ${fmtBRL(metaLoja.fat_sup)}</strong><br>
-    Faixa atingida pela loja: <strong>${faixaLabel(loja.faixa)}</strong> → Comissão de <strong>${loja.percentual_aplicado}%</strong> aplicada
+    Faixa atingida pela loja: <strong>${faixaLabel(loja.faixa)}</strong> → Comissão de <strong>${loja.percentual_aplicado || 0}%</strong> aplicada
   </div>
 ` : `
   <div class="info-bloco info-meta">
@@ -1984,11 +1968,17 @@ ${cargo === 'GERENTE' ? `
   </div>
 </body></html>`;
 
+      // Abre a janela do extrato
       const w = window.open('', '_blank', 'width=1000,height=800');
+      if (!w) {
+        throw new Error('O bloqueador de pop-ups está ativo. Permita pop-ups para visualizar o extrato.');
+      }
       w.document.write(html);
       w.document.close();
+      w.focus();
+
     } catch (e) {
-      console.error(e);
+      console.error('[EXTRATO CARGO]', e);
       toast('❌ ' + (e.message || e), 'error');
     }
   }
