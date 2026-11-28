@@ -448,7 +448,13 @@
       if (!data?.success) throw new Error(data?.message || 'Erro na RPC');
 
       const t = data.totais || {};
-      const lista = data.lista || [];
+      // 🚀 FILTRO: Remove consultores que não tiveram nenhum movimento no mês
+      const lista = (data.lista || []).filter(c => {
+        return Number(c.realizado_fat) > 0 || 
+               Number(c.gross) > 0 || 
+               Number(c.realizado_port) > 0 || 
+               Number(c.realizado_reneg_qtd) > 0;
+      });
 
       const lojaFat = Number(t.loja_fat_real || 0);
       const lojaPort = Number(t.loja_port_real || 0);
