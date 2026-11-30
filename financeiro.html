@@ -682,10 +682,10 @@ async function carregarComissoesCargos() {
           ❌ ${d?.message || 'Erro ao carregar'}
         </div>`;
       }
-      const l = d.loja || {};
+const l = d.loja || {};
       const t = d.tbp || {};
       const mg = d.meta_gerencial || {};
-      const num = (v) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+      const num = (v) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
       return `
         <div style="background:white;border:1px solid #eef2f6;border-radius:16px;padding:22px 24px;box-shadow:0 2px 10px rgba(0,0,0,0.02);position:relative;overflow:hidden;">
@@ -769,9 +769,9 @@ async function carregarComissoesCargos() {
         p_port_valor: 0,
         p_mid_qtd: 0,
         p_mid_valor: 0,
-        p_valor_base: detalhes.loja?.comissao || 0,
+p_valor_base: detalhes.loja?.comissao || 0,
         p_valor_port: detalhes.tbp?.comissao || 0,
-        p_valor_reneg: 0,
+        p_valor_reneg: detalhes.portabilidade?.comissao || 0,
         p_faixa_aplicada: null,
         p_observacao: `Pagamento de ${cargo}`
       });
@@ -1729,15 +1729,16 @@ ${!espelhoLiberado ? `
         console.log('🔎 [CARGO] faixaPort calculada localmente:', faixaPort, '| realizado:', realizadoPort);
       }
 
-      // 4) Aplicar o % correspondente
-      let pctPort = 0;
+// 4) Aplicar o % correspondente (incluindo faixa base/penalidade = 10%)
+      let pctPort = Number(data?.portabilidade?.percentual_aplicado) || 10;
       try {
         const { data: cfgResp } = await sb.rpc('admin_config_faixas_get');
         const faixasCfg = cfgResp?.faixas || [];
         const cfgPort = faixasCfg.find(f => f.modalidade === 'PORTABILIDADE') || {};
-        if      (faixaPort === 'SUP')    pctPort = Number(cfgPort.faixa_sup)    || 0;
-        else if (faixaPort === 'TARGET') pctPort = Number(cfgPort.faixa_target) || 0;
-        else if (faixaPort === 'MIN')    pctPort = Number(cfgPort.faixa_min)    || 0;
+        if      (faixaPort === 'SUP')    pctPort = Number(cfgPort.faixa_sup)    || pctPort;
+        else if (faixaPort === 'TARGET') pctPort = Number(cfgPort.faixa_target) || pctPort;
+        else if (faixaPort === 'MIN')    pctPort = Number(cfgPort.faixa_min)    || pctPort;
+        else                             pctPort = Number(cfgPort.penalidade)   || pctPort;
       } catch (e) {
         console.warn('[CARGO] falha ao aplicar pctPort:', e);
       }
@@ -1927,7 +1928,7 @@ ${cargo === 'BACKOFFICE' ? `
   <div class="kpi"><small>Faturamento Loja</small><div>R$ ${fmtBRL(lojaFatValor)}</div></div>
   <div class="kpi"><small>Faturamento TBPs</small><div>R$ ${fmtBRL(tbpFatValor)}</div></div>
   <div class="kpi"><small>Linhas (Loja + TBP)</small><div>${(loja.qtd_linhas || 0) + (tbp.qtd_linhas || 0)}</div></div>
-  <div class="kpi destaque"><small>Total a Receber</small><div>R$ ${fmtBRL(totalGeral)}</div></div>
+  <div class="kpi destaque"  ><small>Total a Receber</small><div>R$ ${fmtBRL(totalGeral)}</div></div>
 </div>
 
 <div class="sections-wrap">
