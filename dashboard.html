@@ -1499,7 +1499,7 @@ async function inicializarDados() {
     const mapaUsuarios = {};
     const mapaFotos = {};
     const mapaRoles = {};
-    const perfisPorId = {}; // 🔥 NOVO
+    const perfisPorId = {};
     const listaConsultores = [];
     
     try {
@@ -1539,7 +1539,7 @@ async function inicializarDados() {
       if (metaDB && metaDB.length > 0) {
         const metaDoMes = metaDB.find(m => Number(m.mes_referencia) === mesNumericoSelecionado);
         if (metaDoMes) {
-          metaFaturamento  = Number(metaDoMes.fat_target) || 0;
+          metaFaturamento   = Number(metaDoMes.fat_target) || 0;
           metaPortabilidade = Number(metaDoMes.port_target) || 0;
           metaRenegociacao  = Number(metaDoMes.reneg_target) || 0;
           diasUteis         = Number(metaDoMes.dias_uteis) || 22;
@@ -1576,19 +1576,55 @@ async function inicializarDados() {
       } catch (e) { console.warn('⚠️ metas_consultor gestão:', e.message); }
     }
 
-    const { data: dataVendas, error } = await sb.from('VENDAS').select('*');
-    if (error) throw new Error(`Erro ao ler VENDAS: ${error.message}`);
+    // 🔥 BUSCA PAGINADA DE TODAS AS VENDAS (evita corte de 1.000 linhas do Supabase)
+    let dataVendas = [];
+    let from = 0;
+    const pageSize = 1000;
+    while (true) {
+      const { data: lote, error } = await sb
+        .from('VENDAS')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .range(from, from + pageSize - 1);
+      if (error) throw new Error(`Erro ao ler VENDAS: ${error.message}`);
+      if (!lote || lote.length === 0) break;
+      dataVendas = dataVendas.concat(lote);
+      if (lote.length < pageSize) break;
+      from += pageSize;
+    }
 
-    const parseValor = (v) => { if (!v) return 0; let s = String(v).replace('R$', '').trim(); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); return parseFloat(s.replace(/[^\d.-]/g, '')) || 0; };
-    const parseDataBR = (str) => { if (!str) return null; str = String(str).trim(); if (str.includes('T') || /^\d{4}-\d{2}-\d{2}/.test(str)) { const d = new Date(str); return isNaN(d.getTime()) ? null : d; } const p = str.split(' ')[0].split(/[\/\-]/); if (p.length === 3) { let ano = parseInt(p[2]); if (ano < 100) ano += 2000; return new Date(ano, parseInt(p[1]) - 1, parseInt(p[0])); } return null; };
+    const parseValor = (v) => {
+      if (typeof v === 'number') return isNaN(v) ? 0 : v;
+      if (!v) return 0;
+      let s = String(v).replace('R$', '').trim();
+      if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+      return parseFloat(s.replace(/[^\d.-]/g, '')) || 0;
+    };
+
+    // 🔥 FIX FUSO HORÁRIO: YYYY-MM-DD usa T12:00:00 local em vez de UTC 00:00
+    const parseDataBR = (str) => {
+      if (!str) return null;
+      str = String(str).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+        const [ano, mes, dia] = str.substring(0, 10).split('-').map(Number);
+        const d = new Date(ano, mes - 1, dia, 12, 0, 0);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      const p = str.split(' ')[0].split(/[\/\-]/);
+      if (p.length === 3) {
+        let ano = parseInt(p[2], 10);
+        if (ano < 100) ano += 2000;
+        const d = new Date(ano, parseInt(p[1], 10) - 1, parseInt(p[0], 10), 12, 0, 0);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      return null;
+    };
 
     const ranking = {};
     const listaVendasDashboard = [];
     
     let ativoHojeGlobal = 0, fatInputGlobal = 0, fatAtivoGlobal = 0, entranteHojeGlobal = 0;
     let ativoHojeLoja = 0, fatInputLoja = 0, fatAtivoLoja = 0, entranteHojeLoja = 0;
-    
-    // 🔥 NOVAS VARIÁVEIS PARA A EQUIPE
     let fatAtivoLojaConsultores = 0;
     let resumoEquipe = {}; 
 
@@ -1603,12 +1639,15 @@ async function inicializarDados() {
       if (statusBruto.includes('CANCELADO')) return;
 
       const origem = String(v.origem || '').toUpperCase().trim();
-      if (!isGestao && origem === 'PARCEIRO') return; 
+      const isParceiro = (origem === 'PARCEIRO' || Boolean(v.parceiro_id));
+      const isInterno = !isParceiro;
 
-      const dataAtivacao = parseDataBR(v.data_de_ativacao_no_radar);
+      if (!isGestao && isParceiro) return;
+
+      const dataAtivacao = parseDataBR(v.data_de_ativacao_no_radar) || parseDataBR(v.validacao_boc_vendas_aprovado);
       const dataVenda = parseDataBR(v.data_da_venda);
-      const valor = parseValor(v.valor_contratado);
-      const estaAtivado = Number(v.status_etapa) === 6;
+      const valor = Number(v.valor_numeric) > 0 ? Number(v.valor_numeric) : parseValor(v.valor_contratado);
+      const estaAtivado = Number(v.status_etapa) === 6 || statusBruto.startsWith('6.') || statusBruto.includes('ATIVADO');
       
       if (!estaAtivado && dataVenda) {
         const diasParado = Math.floor((hoje - dataVenda) / (1000 * 60 * 60 * 24));
@@ -1672,12 +1711,11 @@ async function inicializarDados() {
         if (ativouHoje) ativoHojeGlobal += valor;
         if (isVendaHoje) entranteHojeGlobal += valor;
 
-        if (origem === 'INTERNO') {
+        if (isInterno) {
           fatInputLoja += valor;
           if (estaAtivado) {
             fatAtivoLoja += valor;
             
-            // 🔥 CÁLCULO DA EQUIPE PARA A GESTÃO
             if (roleVendedor === 'CONSULTOR DE VENDAS' || roleVendedor === 'CONSULTOR') {
               fatAtivoLojaConsultores += valor;
               if (!resumoEquipe[nomeParaExibir]) {
@@ -1700,7 +1738,6 @@ async function inicializarDados() {
       }
     });
 
-    // 🔥 JUNTANDO AS METAS COM O REALIZADO DA EQUIPE
     if (isGestao && metasConsultorDb) {
       metasConsultorDb.forEach(m => {
         const perfil = perfisPorId[m.consultor_id];
@@ -1734,7 +1771,7 @@ async function inicializarDados() {
       ativoHojeGlobal, fatInputGlobal, fatAtivoGlobal, entranteHojeGlobal,
       ativoHojeIndiv, fatInputIndiv, fatAtivoIndiv, entranteHojeIndiv,
       fatAtivoLojaConsultores: fatAtivoLojaConsultores,
-      desempenhoEquipe: desempenhoEquipe, // 🔥 NOVO
+      desempenhoEquipe: desempenhoEquipe,
       metaIndivFat: metaConsultorFat,
       metaIndivPort: metaConsultorPort,
       metaIndivReneg: metaConsultorReneg,
@@ -1744,7 +1781,6 @@ async function inicializarDados() {
     };
 
     renderizarDashboard(dados);
-    
     carregarAlertasProspeccao(isGestao, nomeLogado);
     
     const areaPrincipal = document.getElementById('main-content-area');
@@ -1762,12 +1798,14 @@ async function inicializarDados() {
       let gEntrFat = 0, gEntrQtd = 0, gAtivFat = 0, gAtivQtd = 0;
 
       (dataVendas || []).forEach(v => {
-        if (String(v.status_do_pedido || '').toUpperCase().includes('CANCELADO')) return;
-        const valor = parseValor(v.valor_contratado);
+        const statusBruto = String(v.status_do_pedido || '').toUpperCase().trim();
+        if (statusBruto.includes('CANCELADO')) return;
+        const valor = Number(v.valor_numeric) > 0 ? Number(v.valor_numeric) : parseValor(v.valor_contratado);
         const dVenda = parseDataBR(v.data_da_venda);
-        const dAtiv = parseDataBR(v.data_de_ativacao_no_radar);
+        const dAtiv = parseDataBR(v.data_de_ativacao_no_radar) || parseDataBR(v.validacao_boc_vendas_aprovado) || dVenda;
+        const estaAtivado = Number(v.status_etapa) === 6 || statusBruto.startsWith('6.') || statusBruto.includes('ATIVADO');
         
-        if (!v.status_etapa || Number(v.status_etapa) < 6) {
+        if (!estaAtivado) {
           if (dVenda && (dVenda.getMonth() + 1) === mesNumericoSelecionado && dVenda.getFullYear() === anoSelecionado) { gEntrFat += valor; gEntrQtd++; }
         } else {
           if (dAtiv && (dAtiv.getMonth() + 1) === mesNumericoSelecionado && dAtiv.getFullYear() === anoSelecionado) { gAtivFat += valor; gAtivQtd++; }
