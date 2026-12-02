@@ -1543,20 +1543,39 @@
     }
 
     // ============ FILTRAR ============
-    function filtrarClientes() {
+function filtrarClientes() {
       let filtrados = [...clientesData];
       const termo = (inputBusca.value || '').toLowerCase().trim();
       const uf = selectUF.value;
-      if (abaAtual === 'pendentes') filtrados = filtrados.filter(c => c.estaIncompleto === true);
+
+      if (abaAtual === 'pendentes') {
+        filtrados = filtrados.filter(c => c.estaIncompleto === true);
+      }
+
       if (termo) {
+        const normalizar = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const termoNorm = normalizar(termo);
+        const termoLimpo = termo.replace(/\D/g, '');
+
         filtrados = filtrados.filter(c => {
           const cnpj = (c.cnpj || '').toLowerCase();
-          const razao = (c.razao || '').toLowerCase();
+          const cnpjLimpo = cnpj.replace(/\D/g, '');
+          const razaoNorm = normalizar(c.razao);
           const codigo = (c.codigoCliente || '').toLowerCase();
-          return cnpj.includes(termo) || razao.includes(termo) || codigo.includes(termo);
+          const codigoLimpo = codigo.replace(/\D/g, '');
+
+          return cnpj.includes(termo)
+            || (termoLimpo.length >= 3 && cnpjLimpo.includes(termoLimpo))
+            || razaoNorm.includes(termoNorm)
+            || codigo.includes(termo)
+            || (termoLimpo.length >= 3 && codigoLimpo.includes(termoLimpo));
         });
       }
-      if (uf) filtrados = filtrados.filter(c => (c.uf || '').toUpperCase() === uf);
+
+      if (uf) {
+        filtrados = filtrados.filter(c => (c.uf || '').toUpperCase() === uf);
+      }
+
       dadosFiltrados = filtrados;
       paginaAtual = 1;
       renderizarTabela();
