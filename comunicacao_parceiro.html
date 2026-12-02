@@ -1,225 +1,737 @@
 <style>
-  .comm-container { animation: fadeInUp 0.5s ease; }
-  
-  /* --- ESTILO DOS CARDS DE FEED --- */
-  .feed-grid { display: flex; flex-direction: column; gap: 20px; max-width: 800px; margin: 0 auto; }
-  
-  .post-card {
-    background: white;
-    border-radius: 20px;
-    border: 1px solid #e2e8f0;
-    overflow: hidden;
-    transition: 0.3s;
-  }
-  
-  .post-header {
-    padding: 20px 25px;
-    border-bottom: 1px solid #f1f5f9;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+  @keyframes vexoFadeInUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
   }
 
-  .post-category {
-    padding: 4px 12px;
+  .comm-wrapper {
+    animation: vexoFadeInUp 0.35s ease;
+    max-width: 900px;
+    margin: 0 auto;
+    padding-bottom: 40px;
+    font-family: 'Poppins', sans-serif;
+  }
+
+  /* ── HEADER ── */
+  .comm-hero {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     border-radius: 20px;
+    padding: 26px 30px;
+    margin-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+  }
+  .comm-hero-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .comm-hero-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #008d95, #0e8890);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 8px 20px rgba(0, 141, 149, 0.25);
+    flex-shrink: 0;
+  }
+  .comm-hero-title {
+    font-size: 21px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0;
+    letter-spacing: -0.4px;
+  }
+  .comm-hero-sub {
+    font-size: 13px;
+    color: #64748b;
+    margin: 3px 0 0 0;
+  }
+  .btn-toggle-composer {
+    background: #008d95;
+    color: #ffffff;
+    border: none;
+    padding: 11px 20px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(0, 141, 149, 0.25);
+  }
+  .btn-toggle-composer:hover {
+    background: #0e8890;
+    transform: translateY(-1px);
+  }
+
+  /* ── PAINEL ADMINISTRATIVO (COMPOSER) ── */
+  .comm-composer {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 20px;
+    padding: 26px 28px;
+    margin-bottom: 26px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  }
+  .comm-composer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .comm-composer-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .comm-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 640px) {
+    .comm-form-grid { grid-template-columns: 1fr; }
+  }
+  .comm-field {
+    margin-bottom: 14px;
+  }
+  .comm-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 6px;
+  }
+  .comm-field input,
+  .comm-field select,
+  .comm-field textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #0f172a;
+    background: #ffffff;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .comm-field input:focus,
+  .comm-field select:focus,
+  .comm-field textarea:focus {
+    border-color: #008d95;
+    box-shadow: 0 0 0 3px rgba(0, 141, 149, 0.12);
+  }
+  .comm-composer-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .comm-pin-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    user-select: none;
+  }
+  .comm-pin-check input {
+    width: 16px;
+    height: 16px;
+    accent-color: #008d95;
+    cursor: pointer;
+  }
+  .btn-publish {
+    background: #008d95;
+    color: #ffffff;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .btn-publish:hover { background: #0e8890; }
+  .btn-publish:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  /* ── BARRA DE FILTROS E BUSCA ── */
+  .comm-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .comm-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .comm-pill {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .comm-pill:hover {
+    border-color: #008d95;
+    color: #008d95;
+  }
+  .comm-pill.active {
+    background: #008d95;
+    border-color: #008d95;
+    color: #ffffff;
+  }
+  .comm-search {
+    position: relative;
+    min-width: 240px;
+    flex: 1;
+    max-width: 300px;
+  }
+  .comm-search i {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 13px;
+  }
+  .comm-search input {
+    width: 100%;
+    padding: 9px 14px 9px 36px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    font-size: 13px;
+    font-family: inherit;
+    background: #ffffff;
+    color: #0f172a;
+    outline: none;
+  }
+  .comm-search input:focus {
+    border-color: #008d95;
+  }
+
+  /* ── FEED DE COMUNICADOS ── */
+  .comm-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .comm-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .comm-card:hover {
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.07);
+  }
+  .comm-card.pinned {
+    border-color: #008d95;
+    box-shadow: 0 6px 22px rgba(0, 141, 149, 0.10);
+  }
+  .comm-card-head {
+    padding: 16px 24px;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .comm-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .comm-badge {
+    padding: 4px 12px;
+    border-radius: 999px;
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
+    letter-spacing: 0.4px;
   }
+  .cat-novidade    { background: #e0f2fe; color: #0369a1; }
+  .cat-campanha    { background: #ede9fe; color: #6d28d9; }
+  .cat-urgente     { background: #fee2e2; color: #b91c1c; }
+  .cat-treinamento { background: #dcfce7; color: #15803d; }
 
-  .cat-novidade { background: #eff6ff; color: #3b82f6; }
-  .cat-urgente { background: #fef2f2; color: #ef4444; }
-  .cat-treinamento { background: #f0fdf4; color: #16a34a; }
-
-  .post-body { padding: 25px; }
-  .post-title { font-size: 20px; font-weight: 700; color: #1e293b; margin-bottom: 10px; }
-  .post-text { color: #64748b; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
-
-  .post-footer {
-    padding: 15px 25px;
-    background: #f8fafc;
+  .comm-pin-badge {
+    background: #f0fdfa;
+    color: #008d95;
+    border: 1px solid #99f6e4;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .comm-date {
     font-size: 12px;
     color: #94a3b8;
+    font-weight: 500;
+  }
+  .comm-card-body {
+    padding: 22px 24px;
+  }
+  .comm-card-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 10px 0;
+  }
+  .comm-card-text {
+    font-size: 14px;
+    color: #475569;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    margin: 0;
+  }
+  .comm-card-foot {
+    padding: 13px 24px;
+    background: #f8fafc;
+    border-top: 1px solid #f1f5f9;
     display: flex;
-    gap: 15px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12px;
+    color: #64748b;
   }
+  .comm-admin-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .comm-action-btn {
+    background: none;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .comm-action-pin { color: #008d95; }
+  .comm-action-pin:hover { background: #f0fdfa; }
+  .comm-action-del { color: #ef4444; }
+  .comm-action-del:hover { background: #fef2f2; }
 
-  /* --- VISÃO MASTER: FORMULÁRIO --- */
-  .admin-box {
-    background: white;
-    padding: 30px;
+  .comm-empty {
+    background: #ffffff;
+    border: 1px dashed #cbd5e1;
     border-radius: 20px;
-    border: 2px dashed #cbd5e1;
-    margin-bottom: 40px;
-    max-width: 800px;
-    margin-left: auto;
-    margin-right: auto;
+    padding: 55px 25px;
+    text-align: center;
+    color: #94a3b8;
   }
-
-  .form-group { margin-bottom: 15px; }
-  .form-group label { display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 5px; }
-  .form-group input, .form-group textarea, .form-group select {
-    width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px; outline: none; transition: 0.3s;
-  }
-  .form-group input:focus { border-color: var(--primary); }
-
-  .btn-post {
-    background: var(--primary); color: white; border: none; padding: 15px 30px;
-    border-radius: 12px; font-weight: 700; cursor: pointer; transition: 0.3s; width: 100%;
-  }
-  .btn-post:hover { background: var(--primary-hover); transform: scale(1.01); }
 </style>
 
-<div class="comm-container">
-  
-  <div style="text-align: center; margin-bottom: 40px;">
-    <h1 style="color: #1e293b;">Central de Comunicados</h1>
-    <p style="color: #64748b;">Fique por dentro das novidades da E&E Nordeste</p>
-  </div>
+<div class="comm-wrapper">
+  <!-- Cabeçalho -->
+  <div class="comm-hero">
+    <div class="comm-hero-left">
+      <div class="comm-hero-icon">
+        <i class="fa-solid fa-bullhorn"></i>
+      </div>
+      <div>
+        <h1 class="comm-hero-title">Central de Comunicados</h1>
+        <p class="comm-hero-sub">Avisos oficiais, campanhas, metas e treinamentos da E&amp;E Nordeste</p>
+      </div>
+    </div>
 
-  <div id="admin-view" style="display: none;">
-    <div class="admin-box">
-      <h3 style="margin-bottom: 20px;"><i class="fa-solid fa-pen-nib"></i> Criar Nova Publicação</h3>
-      <div class="form-group">
-        <label>Título do Comunicado</label>
-        <input type="text" id="post-titulo" placeholder="Ex: Nova meta de ativação para Abril">
-      </div>
-      <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-        <div class="form-group">
-          <label>Categoria</label>
-          <select id="post-categoria">
-            <option value="NOVIDADE">Novidade</option>
-            <option value="URGENTE">Urgente</option>
-            <option value="TREINAMENTO">Treinamento</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Autor</label>
-          <input type="text" id="post-autor" readonly>
-        </div>
-      </div>
-      <div class="form-group">
-        <label>Conteúdo da Mensagem</label>
-        <textarea id="post-conteudo" rows="5" placeholder="Escreva aqui os detalhes para os parceiros..."></textarea>
-      </div>
-      <button class="btn-post" onclick="window.publicarNoticia()">
-        <i class="fa-solid fa-paper-plane"></i> PUBLICAR PARA TODOS OS PARCEIROS
+    <div id="comm-hero-actions" style="display: none;">
+      <button type="button" class="btn-toggle-composer" onclick="window.CommParceiro.toggleComposer()">
+        <i class="fa-solid fa-plus"></i> Novo Comunicado
       </button>
     </div>
   </div>
 
-  <div id="feed-container" class="feed-grid">
-    <div style="text-align: center; padding: 50px; color: #94a3b8;">
-      <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 30px;"></i>
-      <p style="margin-top: 10px;">Carregando novidades...</p>
+  <!-- Formulário de Publicação (Apenas Gestão/Admin) -->
+  <div id="comm-composer-box" class="comm-composer" style="display: none;">
+    <div class="comm-composer-header">
+      <h3><i class="fa-solid fa-pen-nib" style="color: #008d95;"></i> Criar Nova Publicação</h3>
+      <button type="button" onclick="window.CommParceiro.toggleComposer(false)"
+              style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;">&times;</button>
+    </div>
+
+    <div class="comm-field">
+      <label for="comm-titulo">Título do Comunicado</label>
+      <input type="text" id="comm-titulo" placeholder="Ex: Campanha de Portabilidade TIM Empresas — Novas Regras">
+    </div>
+
+    <div class="comm-form-grid">
+      <div class="comm-field">
+        <label for="comm-categoria">Categoria</label>
+        <select id="comm-categoria">
+          <option value="NOVIDADE">Novidade</option>
+          <option value="CAMPANHA">Campanha / Meta</option>
+          <option value="URGENTE">Urgente</option>
+          <option value="TREINAMENTO">Treinamento</option>
+        </select>
+      </div>
+      <div class="comm-field">
+        <label for="comm-autor">Autor</label>
+        <input type="text" id="comm-autor" readonly style="background: #f8fafc; color: #64748b;">
+      </div>
+    </div>
+
+    <div class="comm-field">
+      <label for="comm-conteudo">Conteúdo da Mensagem</label>
+      <textarea id="comm-conteudo" rows="5" placeholder="Escreva aqui os detalhes para toda a rede de parceiros..."></textarea>
+    </div>
+
+    <div class="comm-composer-actions">
+      <label class="comm-pin-check">
+        <input type="checkbox" id="comm-fixado">
+        <i class="fa-solid fa-thumbtack" style="color: #008d95;"></i> Fixar comunicado no topo do mural
+      </label>
+
+      <button type="button" class="btn-publish" id="btn-comm-publicar" onclick="window.CommParceiro.publicar()">
+        <i class="fa-solid fa-paper-plane"></i> PUBLICAR PARA PARCEIROS
+      </button>
     </div>
   </div>
 
+  <!-- Filtros e Busca -->
+  <div class="comm-toolbar">
+    <div class="comm-pills" id="comm-pills">
+      <button type="button" class="comm-pill active" data-cat="TODOS" onclick="window.CommParceiro.filtrarCategoria('TODOS', this)">Todos</button>
+      <button type="button" class="comm-pill" data-cat="URGENTE" onclick="window.CommParceiro.filtrarCategoria('URGENTE', this)">Urgentes</button>
+      <button type="button" class="comm-pill" data-cat="CAMPANHA" onclick="window.CommParceiro.filtrarCategoria('CAMPANHA', this)">Campanhas</button>
+      <button type="button" class="comm-pill" data-cat="NOVIDADE" onclick="window.CommParceiro.filtrarCategoria('NOVIDADE', this)">Novidades</button>
+      <button type="button" class="comm-pill" data-cat="TREINAMENTO" onclick="window.CommParceiro.filtrarCategoria('TREINAMENTO', this)">Treinamentos</button>
+    </div>
+
+    <div class="comm-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" id="comm-busca" placeholder="Buscar comunicado..." oninput="window.CommParceiro.renderizar()">
+    </div>
+  </div>
+
+  <!-- Feed -->
+  <div id="comm-feed" class="comm-feed">
+    <div class="comm-empty">
+      <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 28px; color: #008d95;"></i>
+      <p style="margin-top: 12px; font-size: 13px;">Carregando comunicados...</p>
+    </div>
+  </div>
 </div>
 
 <script>
-  /** * 1. DEFINIÇÃO DAS FUNÇÕES GLOBAIS
-   * Definimos primeiro para garantir que o onclick as encontre
-   */
-  window.publicarNoticia = function() {
-    const btn = document.querySelector('.btn-post');
-    const titulo = document.getElementById('post-titulo').value;
-    const categoria = document.getElementById('post-categoria').value;
-    const autor = document.getElementById('post-autor').value;
-    const conteudo = document.getElementById('post-conteudo').value;
+(function () {
+  'use strict';
 
-    if (!titulo || !conteudo) {
-      alert("⚠️ Por favor, preencha o título e o conteúdo da mensagem.");
+  const getSb = () => window.sb || (typeof sb !== 'undefined' ? sb : null);
+
+  function getUsuario() {
+    try {
+      return JSON.parse(sessionStorage.getItem('usuarioLogado') || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+
+  const ROLES_GESTAO = ['ADMINISTRADOR', 'ADMIN', 'MASTER', 'BACKOFFICE', 'GERENTE', 'DIRETORIA'];
+  const user = getUsuario();
+  const role = String(user.role || user.cargo || '').toUpperCase().trim();
+  const isGestao = ROLES_GESTAO.includes(role);
+
+  const state = {
+    posts: [],
+    categoriaAtiva: 'TODOS'
+  };
+
+  function esc(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatarData(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function toast(msg, erro = false) {
+    if (typeof window.showToastFoto === 'function') {
+      window.showToastFoto(msg, erro ? 'error' : 'success');
       return;
     }
+    const el = document.createElement('div');
+    el.style.cssText = `position:fixed;bottom:24px;right:24px;background:#fff;
+      border-left:4px solid ${erro ? '#ef4444' : '#008d95'};
+      padding:14px 20px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.15);
+      z-index:99999;font-family:Poppins,sans-serif;font-size:13px;font-weight:600;color:#1e293b;`;
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
 
-    // Bloqueia o botão para evitar cliques duplos
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> PUBLICANDO NO BANCO...';
+  window.CommParceiro = {
+    toggleComposer(forcarEstado) {
+      const box = document.getElementById('comm-composer-box');
+      if (!box) return;
+      const abrir = typeof forcarEstado === 'boolean' ? forcarEstado : (box.style.display === 'none');
+      box.style.display = abrir ? 'block' : 'none';
+      if (abrir) {
+        document.getElementById('comm-titulo')?.focus();
+      }
+    },
 
-    const dados = {
-      titulo: titulo,
-      categoria: categoria,
-      autor: autor,
-      conteudo: conteudo
-    };
+    filtrarCategoria(cat, btnEl) {
+      state.categoriaAtiva = cat;
+      document.querySelectorAll('#comm-pills .comm-pill').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      this.renderizar();
+    },
 
-    google.script.run
-      .withSuccessHandler(() => {
-        alert("✅ Comunicado publicado com sucesso!");
-        // Limpa os campos
-        document.getElementById('post-titulo').value = '';
-        document.getElementById('post-conteudo').value = '';
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> PUBLICAR PARA TODOS OS PARCEIROS';
-        
-        // Atualiza o feed imediatamente
-        window.carregarFeed();
-      })
-      .withFailureHandler(err => {
-        alert("❌ Erro de Comunicação: " + err.message);
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> PUBLICAR PARA TODOS OS PARCEIROS';
-      })
-      .p_salvarComunicado(dados);
-  };
-
-  window.carregarFeed = function() {
-    const container = document.getElementById('feed-container');
-    
-    google.script.run
-      .withSuccessHandler(posts => {
-        if (!posts || posts.length === 0) {
-          container.innerHTML = '<div style="text-align:center; padding:50px; color:#94a3b8;">Nenhum comunicado encontrado no banco de dados.</div>';
-          return;
+    async carregar() {
+      const feed = document.getElementById('comm-feed');
+      const sbClient = getSb();
+      if (!sbClient) {
+        if (feed) {
+          feed.innerHTML = `<div class="comm-empty" style="color:#ef4444;">Cliente Supabase não inicializado.</div>`;
         }
-
-        container.innerHTML = posts.map(p => `
-          <div class="post-card">
-            <div class="post-header">
-              <span class="post-category cat-${String(p.categoria).toLowerCase()}">${p.categoria}</span>
-              <span style="font-size: 12px; color: #94a3b8;"><i class="fa-regular fa-clock"></i> ${p.data}</span>
-            </div>
-            <div class="post-body">
-              <h2 class="post-title">${p.titulo}</h2>
-              <div class="post-text">${p.conteudo}</div>
-            </div>
-            <div class="post-footer">
-              <span><i class="fa-solid fa-user-tie"></i> Postado por: <b>${p.autor}</b></span>
-            </div>
-          </div>
-        `).join('');
-      })
-      .withFailureHandler(err => {
-        container.innerHTML = `<div style="color:red; text-align:center; padding:20px;">Falha ao carregar feed: ${err.message}</div>`;
-      })
-      .p_listarComunicados();
-  };
-
-  /**
-   * 2. INICIALIZAÇÃO SEGURA (IIFE)
-   */
-  (function() {
-    try {
-      // Recupera dados com fallback para objeto vazio para não quebrar
-      const user = JSON.parse(sessionStorage.getItem('usuarioLogado')) || {};
-      const tipo = sessionStorage.getItem('tipoAcessoLogado');
-
-      // 1. Controle de Visão (MASTER ou Administrativo)
-      if (tipo === 'MASTER' || (user && user.role === 'MASTER')) {
-        const adminView = document.getElementById('admin-view');
-        if(adminView) adminView.style.display = 'block';
-        
-        const inputAutor = document.getElementById('post-autor');
-        if(inputAutor) inputAutor.value = user.username || user.nome || "Diretoria E&E";
+        return;
       }
 
-      // 2. Carrega as notícias
-      window.carregarFeed();
-      
-    } catch (error) {
-      console.error("Erro ao inicializar módulo de comunicação:", error);
+      try {
+        const { data, error } = await sbClient
+          .from('comunicados')
+          .select('*')
+          .order('fixado', { ascending: false })
+          .order('created_at', { ascending: false })
+          .limit(60);
+
+        if (error) throw error;
+        state.posts = data || [];
+        this.renderizar();
+      } catch (err) {
+        console.error('[CommParceiro] Erro ao carregar:', err);
+        if (feed) {
+          feed.innerHTML = `
+            <div class="comm-empty" style="color:#ef4444;border-color:#fecaca;">
+              <i class="fa-solid fa-triangle-exclamation" style="font-size:26px;margin-bottom:8px;display:block;"></i>
+              Falha ao carregar comunicados: ${esc(err.message || err)}
+            </div>`;
+        }
+      }
+    },
+
+    renderizar() {
+      const feed = document.getElementById('comm-feed');
+      if (!feed) return;
+
+      const termo = (document.getElementById('comm-busca')?.value || '').toLowerCase().trim();
+
+      const filtrados = state.posts.filter(p => {
+        const matchCat = state.categoriaAtiva === 'TODOS' || String(p.categoria || '').toUpperCase() === state.categoriaAtiva;
+        if (!matchCat) return false;
+        if (!termo) return true;
+        const alvo = `${p.titulo || ''} ${p.conteudo || ''} ${p.autor || ''}`.toLowerCase();
+        return alvo.includes(termo);
+      });
+
+      if (filtrados.length === 0) {
+        feed.innerHTML = `
+          <div class="comm-empty">
+            <i class="fa-regular fa-newspaper" style="font-size:32px;margin-bottom:10px;display:block;color:#cbd5e1;"></i>
+            <p style="font-weight:600;color:#64748b;margin:0;">Nenhum comunicado encontrado</p>
+            <span style="font-size:12px;">Tente alterar o filtro ou aguarde novas publicações da gestão.</span>
+          </div>`;
+        return;
+      }
+
+      feed.innerHTML = filtrados.map(p => {
+        const cat = String(p.categoria || 'NOVIDADE').toUpperCase();
+        const catClass = 'cat-' + cat.toLowerCase();
+        const isPinned = Boolean(p.fixado);
+
+        const pinBadge = isPinned
+          ? `<span class="comm-pin-badge"><i class="fa-solid fa-thumbtack"></i> Fixado</span>`
+          : '';
+
+        const adminBtns = isGestao
+          ? `<div class="comm-admin-actions">
+               <button type="button" class="comm-action-btn comm-action-pin" onclick="window.CommParceiro.alternarFixado('${p.id}', ${!isPinned})">
+                 <i class="fa-solid fa-thumbtack"></i> ${isPinned ? 'Desafixar' : 'Fixar'}
+               </button>
+               <button type="button" class="comm-action-btn comm-action-del" onclick="window.CommParceiro.excluir('${p.id}')">
+                 <i class="fa-solid fa-trash"></i> Excluir
+               </button>
+             </div>`
+          : '';
+
+        return `
+          <article class="comm-card ${isPinned ? 'pinned' : ''}">
+            <div class="comm-card-head">
+              <div class="comm-badges">
+                <span class="comm-badge ${catClass}">${esc(cat)}</span>
+                ${pinBadge}
+              </div>
+              <span class="comm-date"><i class="fa-regular fa-clock"></i> ${formatarData(p.created_at)}</span>
+            </div>
+            <div class="comm-card-body">
+              <h2 class="comm-card-title">${esc(p.titulo)}</h2>
+              <p class="comm-card-text">${esc(p.conteudo)}</p>
+            </div>
+            <div class="comm-card-foot">
+              <span><i class="fa-solid fa-user-tie" style="color:#008d95;margin-right:5px;"></i> Publicado por: <b>${esc(p.autor || 'Diretoria E&E')}</b></span>
+              ${adminBtns}
+            </div>
+          </article>`;
+      }).join('');
+    },
+
+    async publicar() {
+      const sbClient = getSb();
+      if (!sbClient) return toast('❌ Conexão com Supabase indisponível.', true);
+
+      const tituloEl = document.getElementById('comm-titulo');
+      const catEl = document.getElementById('comm-categoria');
+      const autorEl = document.getElementById('comm-autor');
+      const conteudoEl = document.getElementById('comm-conteudo');
+      const fixadoEl = document.getElementById('comm-fixado');
+      const btn = document.getElementById('btn-comm-publicar');
+
+      const titulo = (tituloEl?.value || '').trim();
+      const categoria = catEl?.value || 'NOVIDADE';
+      const autor = (autorEl?.value || '').trim() || 'Diretoria E&E';
+      const conteudo = (conteudoEl?.value || '').trim();
+      const fixado = Boolean(fixadoEl?.checked);
+
+      if (!titulo || !conteudo) {
+        return toast('⚠️ Preencha o título e o conteúdo do comunicado.', true);
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> PUBLICANDO...';
+
+      try {
+        const { error } = await sbClient
+          .from('comunicados')
+          .insert([{
+            tenant_id: user.tenant_id || null,
+            titulo,
+            categoria,
+            conteudo,
+            autor,
+            autor_id: user.id || null,
+            fixado
+          }]);
+
+        if (error) throw error;
+
+        if (tituloEl) tituloEl.value = '';
+        if (conteudoEl) conteudoEl.value = '';
+        if (fixadoEl) fixadoEl.checked = false;
+        this.toggleComposer(false);
+
+        toast('✅ Comunicado publicado com sucesso!');
+        await this.carregar();
+      } catch (err) {
+        console.error('[CommParceiro] Erro ao publicar:', err);
+        toast('❌ Erro ao publicar: ' + (err.message || err), true);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> PUBLICAR PARA PARCEIROS';
+      }
+    },
+
+    async alternarFixado(id, novoEstado) {
+      const sbClient = getSb();
+      if (!sbClient) return;
+      try {
+        const { error } = await sbClient
+          .from('comunicados')
+          .update({ fixado: novoEstado })
+          .eq('id', id);
+        if (error) throw error;
+        toast(novoEstado ? '📌 Comunicado fixado no topo.' : 'Comunicado desafixado.');
+        await this.carregar();
+      } catch (err) {
+        toast('❌ Erro ao atualizar: ' + (err.message || err), true);
+      }
+    },
+
+    async excluir(id) {
+      if (!confirm('Deseja realmente excluir este comunicado?')) return;
+      const sbClient = getSb();
+      if (!sbClient) return;
+      try {
+        const { error } = await sbClient
+          .from('comunicados')
+          .delete()
+          .eq('id', id);
+        if (error) throw error;
+        toast('🗑️ Comunicado excluído.');
+        await this.carregar();
+      } catch (err) {
+        toast('❌ Erro ao excluir: ' + (err.message || err), true);
+      }
     }
-  })();
+  };
+
+  // Compatibilidade com atalhos antigos
+  window.publicarNoticia = () => window.CommParceiro.publicar();
+  window.carregarFeed = () => window.CommParceiro.carregar();
+
+  // Inicialização de interface administrativa
+  if (isGestao) {
+    const heroActions = document.getElementById('comm-hero-actions');
+    if (heroActions) heroActions.style.display = 'block';
+    const autorInput = document.getElementById('comm-autor');
+    if (autorInput) autorInput.value = user.nome || user.username || 'Diretoria E&E';
+  }
+
+  window.CommParceiro.carregar();
+})();
 </script>
