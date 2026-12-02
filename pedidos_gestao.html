@@ -1037,9 +1037,9 @@
         <option value="todos">Todos os Parceiros</option>
       </select>
     </div>
-    <div class="filter-group">
+<div class="filter-group">
       <label><i class="fas fa-search"></i> BUSCAR</label>
-      <input type="text" id="filtro-busca" placeholder="Cliente, CNPJ, ID...">
+      <input type="text" id="filtro-busca" placeholder="Cliente, CNPJ, ID..." oninput="aplicarFiltros()">
     </div>
     <button class="btn-primary" onclick="carregarPedidos()"><i class="fas fa-search"></i> Filtrar</button>
     <button class="btn-secondary" onclick="limparFiltros()"><i class="fas fa-eraser"></i> Limpar</button>
@@ -2037,9 +2037,9 @@ function carregarPedidos() {
   tbody.innerHTML = '<tr><td colspan="7" class="loading-state"><div class="loading-spinner"></div>Carregando pedidos...</td></tr>';
   
   const filtros = {
-    status: document.getElementById('filtro-status')?.value || 'todos',
-    parceiro: document.getElementById('filtro-parceiro')?.value || 'todos',
-    busca: document.getElementById('filtro-busca')?.value.toLowerCase() || '',
+    status: 'todos',
+    parceiro: 'todos',
+    busca: '', // 🔥 Traz toda a base para filtrar localmente (andamento + concluídos)
     mostrarConcluidos: true, // 🔥 Força o banco a enviar todos para termos o histórico na memória
     cargo: window.userCargo,
     nome: window.userNome,
@@ -2069,7 +2069,7 @@ function carregarPedidos() {
         todosPedidos = window.todosPedidos;
 
         atualizarSelectParceiros();
-        aplicarFiltros(); // Aplica o filtro visual
+        aplicarFiltros(); // Aplica o filtro visual (status, parceiro e busca)
         atualizarKPIs();
       } else {
         tbody.innerHTML = '<tr><td colspan="7" class="loading-state"><i class="fas fa-exclamation-triangle"></i> Falha ao carregar</td></tr>';
@@ -2114,27 +2114,48 @@ function limparModulo() {
   // FILTROS
   // ============================================
   
-  function aplicarFiltros() {
-    const statusFiltro = document.getElementById('filtro-status').value;
+function aplicarFiltros() {
+    const statusFiltro = document.getElementById('filtro-status')?.value || 'todos';
     const parceiroFiltro = document.getElementById('filtro-parceiro')?.value || 'todos';
-    const busca = document.getElementById('filtro-busca').value.toLowerCase();
-    
-    pedidosFiltrados = todosPedidos.filter(p => {
-      // 🔥 REGRA: Se não estiver mostrando concluídos E não tiver busca ativa, esconde os concluídos
-      if (!window.mostrarConcluidos && !busca && p.status_etapa === 6) return false;
-      
-      if (statusFiltro !== 'todos' && p.status_etapa != statusFiltro) return false;
+    const buscaRaw = (document.getElementById('filtro-busca')?.value || '').trim().toLowerCase();
+    const buscaSemAcento = buscaRaw.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const buscaDigitos = buscaRaw.replace(/\D/g, '');
+
+    const basePedidos = Array.isArray(window.todosPedidos) ? window.todosPedidos : [];
+
+    const filtrados = basePedidos.filter(p => {
+      // 🔥 Se não estiver mostrando concluídos E a busca estiver vazia, oculta etapa 6
+      if (!window.mostrarConcluidos && !buscaRaw && Number(p.status_etapa) === 6) return false;
+
+      if (statusFiltro !== 'todos' && String(p.status_etapa) !== String(statusFiltro)) return false;
       if (parceiroFiltro !== 'todos' && p.parceiro_nome !== parceiroFiltro) return false;
-      if (busca && !`${p.cliente} ${p.cnpj} ${p.id}`.toLowerCase().includes(busca)) return false;
+
+      if (buscaRaw) {
+        const textoAlvo = `${p.cliente || ''} ${p.cnpj || ''} ${p.id || ''} ${p.id_unico || ''} ${p.responsavel_nome || ''} ${p.parceiro_nome || ''} ${p.vendedor || ''}`
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+
+        const cnpjDigitos = String(p.cnpj || '').replace(/\D/g, '');
+        const matchTexto = textoAlvo.includes(buscaSemAcento);
+        const matchCnpj = buscaDigitos.length >= 3 && cnpjDigitos.includes(buscaDigitos);
+
+        if (!matchTexto && !matchCnpj) return false;
+      }
+
       return true;
     });
-    
-    pedidosFiltrados.sort((a, b) => {
+
+    filtrados.sort((a, b) => {
       if (a.status_etapa !== b.status_etapa) return a.status_etapa - b.status_etapa;
-      return String(b.data_criacao).localeCompare(String(a.data_criacao));
+      return String(b.data_criacao || '').localeCompare(String(a.data_criacao || ''));
     });
-    
+
+    window.pedidosFiltrados = filtrados;
+    pedidosFiltrados = filtrados;
+    window.paginaAtual = 1;
     paginaAtual = 1;
+
     renderizarTabela();
   }
   
