@@ -16,7 +16,7 @@
   .rvd-field label { font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
   .rvd-field input, .rvd-field select {
     padding: 9px 12px; border: 1.5px solid #cbd5e1; border-radius: 9px;
-    font-family: inherit; font-size: 13px; outline: none; transition: 0.2s;
+    font-family: inherit; font-size: 13px; outline: none; transition: 0.2s; background: #fff;
   }
   .rvd-field input:focus, .rvd-field select:focus { border-color: #0b1a3a; box-shadow: 0 0 0 3px rgba(11,26,58,0.08); }
   .rvd-btn { padding: 10px 20px; border-radius: 10px; font-family: inherit; font-weight: 700; font-size: 13px; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; }
@@ -81,6 +81,13 @@
 
   <!-- FILTROS -->
   <div class="rvd-filters" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;">
+    <div class="rvd-field" style="flex: 1.2; min-width: 175px;">
+      <label>Filtrar Por</label>
+      <select id="rvd-tipo-data" onchange="RVD.filtrar()" style="width: 100%; box-sizing: border-box; font-weight: 600; color: #0b1a3a;">
+        <option value="VENDA">Data da Venda (Input)</option>
+        <option value="ATIVACAO">Data de Ativação</option>
+      </select>
+    </div>
     <div class="rvd-field" style="flex: 1; min-width: 130px;">
       <label>Início</label>
       <input type="date" id="rvd-ini" onchange="RVD.filtrar()" style="width: 100%; box-sizing: border-box;">
@@ -89,7 +96,7 @@
       <label>Fim</label>
       <input type="date" id="rvd-fim" onchange="RVD.filtrar()" style="width: 100%; box-sizing: border-box;">
     </div>
-    <div class="rvd-field" style="flex: 1.5; min-width: 180px;">
+    <div class="rvd-field" style="flex: 1.4; min-width: 175px;">
       <label>Consultor</label>
       <select id="rvd-consultor" onchange="RVD.filtrar()" style="width: 100%; box-sizing: border-box;">
         <option value="">Todos</option>
@@ -174,12 +181,35 @@
     return null;
   }
 
-  // Fix timezone: usa data local
   function toISO(d) {
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const dd = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${dd}`;
+  }
+
+  // Converte datas YYYY-MM-DD ou DD/MM/YYYY para YYYY-MM-DD local (sem erro de fuso horário)
+  function normalizarDataISO(str) {
+    if (!str) return null;
+    const s = String(str).trim().split(' ')[0].split('T')[0];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const p = s.split(/[\/\-]/);
+    if (p.length === 3) {
+      let ano = parseInt(p[2], 10);
+      if (ano < 100) ano += 2000;
+      const mes = String(parseInt(p[1], 10)).padStart(2, '0');
+      const dia = String(parseInt(p[0], 10)).padStart(2, '0');
+      return `${ano}-${mes}-${dia}`;
+    }
+    return null;
+  }
+
+  function parseValor(v) {
+    if (typeof v === 'number') return isNaN(v) ? 0 : v;
+    if (!v) return 0;
+    let s = String(v).replace('R$', '').trim();
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    return parseFloat(s.replace(/[^\d.-]/g, '')) || 0;
   }
 
   function initDatas() {
@@ -190,6 +220,115 @@
     if (!$('rvd-fim').value) $('rvd-fim').value = toISO(fim);
   }
 
+  // Consulta direta paginada quando o usuário escolhe filtrar por Data de Ativação
+  async function buscarPorDataAtivacao(sb, ini, fim, consultorFiltro, modalidadeFiltro, statusFiltro) {
+    const mapaUsuarios = {};
+    try {
+      const { data: users } = await sb.from('profiles').select('matricula, nome, sobrenome');
+      (users || []).forEach(u => {
+        const mat = String(u.matricula || '').trim().toUpperCase();
+        const nomeCompleto = `${u.nome || ''} ${u.sobrenome || ''}`.trim().toUpperCase();
+        if (mat && nomeCompleto) mapaUsuarios[mat] = nomeCompleto;
+      });
+    } catch (e) {}
+
+    let todasVendas = [];
+    let from = 0;
+    const pageSize = 1000;
+    while (true) {
+      const { data: lote, error } = await sb
+        .from('VENDAS')
+        .select('*')
+        .not('data_de_ativacao_no_radar', 'is', null)
+        .order('created_at', { ascending: false })
+        .range(from, from + pageSize - 1);
+
+      if (error) throw error;
+      if (!lote || lote.length === 0) break;
+      todasVendas = todasVendas.concat(lote);
+      if (lote.length < pageSize) break;
+      from += pageSize;
+    }
+
+    const setConsultores = new Set();
+    const setModalidades = new Set();
+    const filtradas = [];
+
+    todasVendas.forEach(v => {
+      const statusRaw = String(v.status_do_pedido || '').trim();
+      if (statusRaw.toUpperCase().includes('CANCELADO')) return;
+
+      const dataAtivISO = normalizarDataISO(v.data_de_ativacao_no_radar);
+      if (!dataAtivISO || dataAtivISO < ini || dataAtivISO > fim) return;
+
+      const mat = String(v.consultor_que_vendeu || '').trim().toUpperCase();
+      const nomeConsultor = mapaUsuarios[mat] || mat || '—';
+      const mod = String(v.modalidade || '').trim();
+
+      if (nomeConsultor && nomeConsultor !== '—') setConsultores.add(nomeConsultor);
+      if (mod) setModalidades.add(mod);
+
+      if (consultorFiltro && nomeConsultor.toUpperCase() !== consultorFiltro.toUpperCase()) return;
+      if (modalidadeFiltro && mod.toUpperCase() !== modalidadeFiltro.toUpperCase()) return;
+      if (statusFiltro && statusRaw.toUpperCase() !== statusFiltro.toUpperCase()) return;
+
+      const valNum = Number(v.valor_numeric) > 0 ? Number(v.valor_numeric) : parseValor(v.valor_contratado);
+      const etapa = v.status_etapa != null ? Number(v.status_etapa) : (statusRaw.toUpperCase().startsWith('6.') ? 6 : null);
+
+      filtradas.push({
+        data_ativacao: dataAtivISO,
+        data_venda: v.data_da_venda || '—',
+        razao_social: v.razao_social || '—',
+        cnpj: v.cnpj || '—',
+        modalidade: mod || '—',
+        plano: v.plano || '—',
+        numero_linha: v.numero_linha || v.linha || '—',
+        consultor: nomeConsultor,
+        origem: v.origem || '',
+        valor_numeric: valNum,
+        status: statusRaw || '—',
+        status_etapa: etapa
+      });
+    });
+
+    filtradas.sort((a, b) => (b.data_ativacao || '').localeCompare(a.data_ativacao || ''));
+
+    let valorTotal = 0, qtdAtivadas = 0, valorAtivado = 0, qtdPendentes = 0, qtdPort = 0, qtdReneg = 0;
+    filtradas.forEach(v => {
+      valorTotal += v.valor_numeric;
+      if (v.status_etapa === 6 || v.status.toUpperCase().includes('ATIVADO')) {
+        qtdAtivadas++;
+        valorAtivado += v.valor_numeric;
+      } else {
+        qtdPendentes++;
+      }
+      if (v.modalidade.toUpperCase().includes('PORTABIL')) qtdPort++;
+      if (v.modalidade.toUpperCase().includes('RENEG')) qtdReneg++;
+    });
+
+    const qtdTotal = filtradas.length;
+    return {
+      success: true,
+      tipo_data: 'ATIVACAO',
+      periodo: { inicio: ini, fim: fim },
+      totais: {
+        qtd_total: qtdTotal,
+        valor_total: valorTotal,
+        qtd_ativadas: qtdAtivadas,
+        valor_ativado: valorAtivado,
+        qtd_pendentes: qtdPendentes,
+        valor_medio: qtdTotal > 0 ? valorTotal / qtdTotal : 0,
+        qtd_portabilidade: qtdPort,
+        qtd_renegociacao: qtdReneg
+      },
+      filtros_disponiveis: {
+        consultores: Array.from(setConsultores),
+        modalidades: Array.from(setModalidades)
+      },
+      vendas: filtradas
+    };
+  }
+
   async function filtrar() {
     const sb = getSb();
     if (!sb) return alert('Supabase indisponível');
@@ -198,22 +337,32 @@
     const fim = $('rvd-fim').value;
     if (!ini || !fim) return alert('Selecione o período');
 
+    const tipoData = $('rvd-tipo-data')?.value || 'VENDA';
+    const consultor = $('rvd-consultor').value || null;
+    const modalidade = $('rvd-modalidade').value || null;
+    const status = $('rvd-status').value || null;
+
     const btn = $('rvd-btn-filtrar');
     btn.disabled = true; btn.textContent = '⏳ Carregando...';
 
     $('rvd-tbody').innerHTML = `<tr><td colspan="10" class="rvd-vazio">Carregando...</td></tr>`;
 
     try {
-      const { data, error } = await sb.rpc('admin_relatorio_vendas_detalhado', {
-        p_inicio: ini,
-        p_fim: fim,
-        p_consultor: $('rvd-consultor').value || null,
-        p_modalidade: $('rvd-modalidade').value || null,
-        p_status: $('rvd-status').value || null
-      });
-
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.message || 'Erro');
+      let data;
+      if (tipoData === 'ATIVACAO') {
+        data = await buscarPorDataAtivacao(sb, ini, fim, consultor, modalidade, status);
+      } else {
+        const res = await sb.rpc('admin_relatorio_vendas_detalhado', {
+          p_inicio: ini,
+          p_fim: fim,
+          p_consultor: consultor,
+          p_modalidade: modalidade,
+          p_status: status
+        });
+        if (res.error) throw res.error;
+        if (!res.data?.success) throw new Error(res.data?.message || 'Erro');
+        data = { ...res.data, tipo_data: 'VENDA' };
+      }
 
       DADOS_ATUAIS = data;
       render(data);
@@ -231,7 +380,6 @@
   function render(d) {
     const t = d.totais || {};
 
-    // KPIs
     $('rvd-kpis').innerHTML = `
       <div class="rvd-kpi" style="--c:#0b1a3a;">
         <div class="rvd-kpi-label">Total de Vendas</div>
@@ -264,12 +412,11 @@
         <div class="rvd-kpi-sub">Acordos</div>
       </div>`;
 
-    // Popula filtros (blindado contra elementos ausentes)
     popularFiltros(d.filtros_disponiveis || {});
 
-    // Tabela
     const vendas = d.vendas || [];
-    $('rvd-info').textContent = `${vendas.length} linha(s) · ${fmt(t.valor_total)}`;
+    const labelCriterio = d.tipo_data === 'ATIVACAO' ? 'Filtro: Data de Ativação' : 'Filtro: Data da Venda';
+    $('rvd-info').textContent = `${labelCriterio} · ${vendas.length} linha(s) · ${fmt(t.valor_total)}`;
 
     if (vendas.length === 0) {
       $('rvd-tbody').innerHTML = '<tr><td colspan="10" class="rvd-vazio">Nenhuma venda encontrada no período.</td></tr>';
@@ -279,7 +426,7 @@
     $('rvd-tbody').innerHTML = vendas.map(v => {
       const status = String(v.status || '').toUpperCase();
       let badgeCls = 'outros';
-      if (v.status_etapa === 6) badgeCls = 'ativo';
+      if (v.status_etapa === 6 || status.includes('ATIVADO')) badgeCls = 'ativo';
       else if (status.includes('CANCEL')) badgeCls = 'cancel';
       else if (status.includes('PENDENTE') || (v.status_etapa != null && v.status_etapa < 6)) badgeCls = 'pend';
 
@@ -298,20 +445,17 @@
     }).join('');
   }
 
-  // 🔒 Dinâmico: Atualiza a lista sempre, mas mantém a seleção se ainda existir
   function popularFiltros(f) {
     const opts = (arr, valorVazio) => `<option value="">${valorVazio}</option>` +
       (arr||[]).filter(Boolean).sort().map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
 
-    // 🔥 CONSULTOR DINÂMICO
     const elConsultor = $('rvd-consultor');
     if (elConsultor) {
-      const valorAtual = elConsultor.value; // Guarda quem estava selecionado
-      elConsultor.innerHTML = opts(f.consultores, 'Todos'); // Atualiza a lista do banco
-      elConsultor.value = valorAtual; // Tenta restaurar a seleção antiga
+      const valorAtual = elConsultor.value;
+      elConsultor.innerHTML = opts(f.consultores, 'Todos');
+      elConsultor.value = valorAtual;
     }
 
-    // 🔥 MODALIDADE DINÂMICA
     const elMod = $('rvd-modalidade');
     if (elMod) {
       const valorAtual = elMod.value;
@@ -321,6 +465,7 @@
   }
 
   function limpar() {
+    if ($('rvd-tipo-data')) $('rvd-tipo-data').value = 'VENDA';
     if ($('rvd-consultor')) $('rvd-consultor').value = '';
     if ($('rvd-modalidade')) $('rvd-modalidade').value = '';
     if ($('rvd-uf')) $('rvd-uf').value = '';
@@ -334,10 +479,12 @@
     if (!DADOS_ATUAIS) return;
     const d = DADOS_ATUAIS;
     const t = d.totais || {};
+    const criterioTexto = d.tipo_data === 'ATIVACAO' ? 'Data de Ativação' : 'Data da Venda (Input)';
 
     const rows = (d.vendas || []).map(v => `
       <tr>
         <td>${esc(v.data_ativacao || '—')}</td>
+        <td>${esc(v.data_venda || '—')}</td>
         <td>${esc(v.razao_social || '—')}</td>
         <td>${esc(v.cnpj || '—')}</td>
         <td>${esc(v.modalidade || '—')}</td>
@@ -372,7 +519,7 @@
   <div class="head">
     <div>
       <h1>VEXO · Relatório Detalhado de Vendas</h1>
-      <small style="color:#64748b;">Período: ${d.periodo.inicio} a ${d.periodo.fim}</small>
+      <small style="color:#64748b;">Período (${criterioTexto}): ${d.periodo.inicio} a ${d.periodo.fim}</small>
     </div>
     <div class="meta">
       <div>Emitido em ${new Date().toLocaleString('pt-BR')}</div>
@@ -388,7 +535,7 @@
   </div>
   <table>
     <thead><tr>
-      <th>Ativação</th><th>Cliente</th><th>CNPJ</th><th>Modalidade</th><th>Plano</th><th>Consultor</th><th class="r">Valor</th>
+      <th>Ativação</th><th>Venda</th><th>Cliente</th><th>CNPJ</th><th>Modalidade</th><th>Plano</th><th>Consultor</th><th class="r">Valor</th>
     </tr></thead>
     <tbody>${rows}</tbody>
   </table>
@@ -428,7 +575,8 @@
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Vendas');
 
-    const nome = `vendas_detalhado_${d.periodo.inicio}_a_${d.periodo.fim}.xlsx`;
+    const sufixo = d.tipo_data === 'ATIVACAO' ? 'ativacao' : 'venda';
+    const nome = `vendas_detalhado_${sufixo}_${d.periodo.inicio}_a_${d.periodo.fim}.xlsx`;
     XLSX.writeFile(wb, nome);
   }
 
