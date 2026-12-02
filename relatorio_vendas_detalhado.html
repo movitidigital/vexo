@@ -377,14 +377,14 @@
     }
   }
 
-  function render(d) {
+function render(d) {
     const t = d.totais || {};
 
     $('rvd-kpis').innerHTML = `
       <div class="rvd-kpi" style="--c:#0b1a3a;">
         <div class="rvd-kpi-label">Total de Vendas</div>
         <div class="rvd-kpi-value">${fmtInt(t.qtd_total)}</div>
-        <div class="rvd-kpi-sub">${fmt(t.valor_total)}</div>
+        <div class="rvd-kpi-sub">${fmtInt(t.qtd_ativadas)} ativadas · ${fmtInt(t.qtd_pendentes)} pendentes</div>
       </div>
       <div class="rvd-kpi" style="--c:#10b981;">
         <div class="rvd-kpi-label">Ativadas</div>
@@ -396,10 +396,10 @@
         <div class="rvd-kpi-value">${fmtInt(t.qtd_pendentes)}</div>
         <div class="rvd-kpi-sub">Aguardando ativação</div>
       </div>
-      <div class="rvd-kpi" style="--c:#a855f7;">
-        <div class="rvd-kpi-label">Ticket Médio</div>
-        <div class="rvd-kpi-value">${fmt(t.valor_medio)}</div>
-        <div class="rvd-kpi-sub">Por venda</div>
+      <div class="rvd-kpi" style="--c:#059669;">
+        <div class="rvd-kpi-label">Faturamento Total</div>
+        <div class="rvd-kpi-value">${fmt(t.valor_total)}</div>
+        <div class="rvd-kpi-sub">Ativado: <strong>${fmt(t.valor_ativado)}</strong></div>
       </div>
       <div class="rvd-kpi" style="--c:#3b82f6;">
         <div class="rvd-kpi-label">Portabilidade</div>
@@ -530,7 +530,7 @@
     <div class="kpi"><small>Valor Total</small><strong>${fmt(t.valor_total)}</strong></div>
     <div class="kpi"><small>Ativadas</small><strong>${fmtInt(t.qtd_ativadas)}</strong></div>
     <div class="kpi"><small>Pendentes</small><strong>${fmtInt(t.qtd_pendentes)}</strong></div>
-    <div class="kpi"><small>Ticket Médio</small><strong>${fmt(t.valor_medio)}</strong></div>
+   <div class="kpi"><small>Fat. Ativado</small><strong>${fmt(t.valor_ativado)}</strong></div>
     <div class="kpi"><small>Portabilidade</small><strong>${fmtInt(t.qtd_portabilidade)}</strong></div>
   </div>
   <table>
