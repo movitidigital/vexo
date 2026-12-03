@@ -1064,8 +1064,8 @@
     if (txt) txt.innerText = 'Expandir';
   }
 
-  // ─────────────────────────────────────────────
-  // NAVEGAÇÃO
+// ─────────────────────────────────────────────
+  // NAVEGAÇÃO (com rotas corrigidas)
   // ─────────────────────────────────────────────
   function irPara(pagina) {
     if (typeof window.navegar === 'function') {
@@ -1076,15 +1076,324 @@
   }
 
   function irParaComunicacao() {
-    irPara('comunicacao');
+    irPara('comunicacao_parceiro');
   }
 
-  function abrirArquivos() {
-    if (typeof window.abrirModalArquivos === 'function') {
-      window.abrirModalArquivos();
-    } else {
-      console.info('💡 Módulo de arquivos ainda não migrado');
+  // ─────────────────────────────────────────────
+  // MODAL DE ARQUIVOS COMERCIAIS (SUPABASE)
+  // ─────────────────────────────────────────────
+  function garantirModalArquivos() {
+    if (document.getElementById('modal-arquivos-comerciais')) return;
+
+    const modalHtml = `
+      <div id="modal-arquivos-comerciais" style="
+        position:fixed; inset:0; background:rgba(15,23,42,0.72); backdrop-filter:blur(5px);
+        display:none; align-items:center; justify-content:center; z-index:100000; padding:16px;">
+        <div style="
+          background:#ffffff; border-radius:22px; width:100%; max-width:760px; max-height:88vh;
+          display:flex; flex-direction:column; overflow:hidden;
+          box-shadow:0 25px 60px rgba(0,0,0,0.3); font-family:'Poppins',sans-serif;">
+
+          <!-- Cabeçalho -->
+          <div style="
+            background:linear-gradient(135deg,#1e3c72 0%,#008d95 100%);
+            color:#fff; padding:20px 26px; display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div style="width:42px; height:42px; border-radius:12px; background:rgba(255,255,255,0.16);
+                          display:flex; align-items:center; justify-content:center; font-size:18px;">
+                <i class="fa-solid fa-folder-open"></i>
+              </div>
+              <div>
+                <h3 style="margin:0; font-size:17px; font-weight:800;">Arquivos Comerciais</h3>
+                <p style="margin:2px 0 0 0; font-size:12px; opacity:0.85;">
+                  Tabelas de planos, política de remuneração, apresentações e materiais TIM Empresas
+                </p>
+              </div>
+            </div>
+            <button type="button" onclick="window.fecharModalArquivos()" style="
+              background:rgba(255,255,255,0.18); border:none; width:34px; height:34px;
+              border-radius:50%; color:#fff; font-size:20px; cursor:pointer;">&times;</button>
+          </div>
+
+          <!-- Corpo -->
+          <div style="padding:22px 26px; overflow-y:auto; flex:1; background:#f8fafc;">
+
+            <!-- Área Admin: Adicionar Arquivo -->
+            <div id="arq-admin-area" style="display:none; margin-bottom:20px;">
+              <button type="button" id="btn-toggle-arq-form" onclick="window.toggleFormArquivo()" style="
+                background:#008d95; color:#fff; border:none; padding:10px 18px; border-radius:11px;
+                font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:8px;">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Adicionar Novo Material
+              </button>
+
+              <div id="arq-form-box" style="
+                display:none; background:#fff; border:1.5px solid #cbd5e1; border-radius:16px;
+                padding:18px; margin-top:12px;">
+                <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:12px; margin-bottom:12px;">
+                  <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:#475569; margin-bottom:4px;">Título do Arquivo *</label>
+                    <input type="text" id="arq-titulo" placeholder="Ex: Tabela de Planos TIM Black Empresa 2026"
+                           style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px;">
+                  </div>
+                  <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:#475569; margin-bottom:4px;">Categoria</label>
+                    <select id="arq-categoria" style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px; background:#fff;">
+                      <option value="TABELA">Tabela de Planos</option>
+                      <option value="REMUNERACAO">Política de Remuneração</option>
+                      <option value="APRESENTACAO">Apresentação / Pitch</option>
+                      <option value="MANUAL">Manual / Processo</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div style="margin-bottom:12px;">
+                  <label style="display:block; font-size:11px; font-weight:700; color:#475569; margin-bottom:4px;">Descrição curta (opcional)</label>
+                  <input type="text" id="arq-descricao" placeholder="Ex: Vigência atualizada para vendas novas e portabilidade"
+                         style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px;">
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+                  <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:#475569; margin-bottom:4px;">Enviar Arquivo (PDF, XLSX, DOCX, PNG)</label>
+                    <input type="file" id="arq-file" accept=".pdf,.xlsx,.xls,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg"
+                           style="width:100%; padding:8px; border:1px dashed #94a3b8; border-radius:10px; font-size:12px; background:#f8fafc;">
+                  </div>
+                  <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:#475569; margin-bottom:4px;">Ou colar Link Externo (Drive / Canva)</label>
+                    <input type="url" id="arq-link" placeholder="https://drive.google.com/..."
+                           style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px;">
+                  </div>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                  <button type="button" onclick="window.toggleFormArquivo(false)" style="
+                    background:#f1f5f9; color:#475569; border:none; padding:10px 16px; border-radius:10px;
+                    font-size:12px; font-weight:600; cursor:pointer;">Cancelar</button>
+                  <button type="button" id="btn-salvar-arquivo" onclick="window.salvarArquivoComercial()" style="
+                    background:#1e3c72; color:#fff; border:none; padding:10px 20px; border-radius:10px;
+                    font-size:12px; font-weight:700; cursor:pointer;">
+                    <i class="fa-solid fa-check"></i> Salvar Material
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Filtro rápido -->
+            <div style="margin-bottom:14px;">
+              <input type="text" id="arq-busca" placeholder="🔍 Filtrar materiais por nome ou categoria..."
+                     oninput="window.renderizarArquivosComerciais()"
+                     style="width:100%; padding:10px 14px; border:1px solid #e2e8f0; border-radius:12px; font-size:13px; background:#fff;">
+            </div>
+
+            <!-- Lista de Arquivos -->
+            <div id="arq-lista-container" style="display:flex; flex-direction:column; gap:10px;">
+              <div style="text-align:center; padding:35px; color:#94a3b8; font-size:13px;">
+                <i class="fa-solid fa-circle-notch fa-spin"></i> Carregando arquivos...
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>`;
+
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+  }
+
+  let _listaArquivosCache = [];
+
+  window.toggleFormArquivo = function (forcar) {
+    const box = document.getElementById('arq-form-box');
+    if (!box) return;
+    const abrir = typeof forcar === 'boolean' ? forcar : (box.style.display === 'none');
+    box.style.display = abrir ? 'block' : 'none';
+  };
+
+  window.abrirModalArquivos = async function () {
+    garantirModalArquivos();
+    const modal = document.getElementById('modal-arquivos-comerciais');
+    modal.style.display = 'flex';
+
+    const user = getSessao();
+    const role = String(user.role || '').toUpperCase().trim();
+    const isGestao = ['ADMINISTRADOR', 'ADMIN', 'MASTER', 'BACKOFFICE', 'GERENTE', 'DIRETORIA'].includes(role);
+    const adminArea = document.getElementById('arq-admin-area');
+    if (adminArea) adminArea.style.display = isGestao ? 'block' : 'none';
+
+    await window.carregarArquivosComerciais();
+  };
+
+  window.fecharModalArquivos = function () {
+    const modal = document.getElementById('modal-arquivos-comerciais');
+    if (modal) modal.style.display = 'none';
+  };
+
+  window.carregarArquivosComerciais = async function () {
+    const cont = document.getElementById('arq-lista-container');
+    if (!cont || !window.sb) return;
+
+    try {
+      const { data, error } = await window.sb
+        .from('arquivos_comerciais')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      _listaArquivosCache = data || [];
+      window.renderizarArquivosComerciais();
+    } catch (err) {
+      cont.innerHTML = `
+        <div style="background:#fef2f2; color:#991b1b; padding:18px; border-radius:12px; font-size:12px; text-align:center;">
+          Erro ao carregar arquivos: ${err.message || err}
+        </div>`;
     }
+  };
+
+  window.renderizarArquivosComerciais = function () {
+    const cont = document.getElementById('arq-lista-container');
+    if (!cont) return;
+
+    const user = getSessao();
+    const role = String(user.role || '').toUpperCase().trim();
+    const isGestao = ['ADMINISTRADOR', 'ADMIN', 'MASTER', 'BACKOFFICE', 'GERENTE', 'DIRETORIA'].includes(role);
+    const termo = (document.getElementById('arq-busca')?.value || '').toLowerCase().trim();
+
+    const filtrados = _listaArquivosCache.filter(a => {
+      if (!termo) return true;
+      return `${a.titulo || ''} ${a.descricao || ''} ${a.categoria || ''}`.toLowerCase().includes(termo);
+    });
+
+    if (filtrados.length === 0) {
+      cont.innerHTML = `
+        <div style="background:#fff; border:1px dashed #cbd5e1; border-radius:14px; padding:40px 20px; text-align:center; color:#94a3b8;">
+          <i class="fa-regular fa-folder-open" style="font-size:30px; display:block; margin-bottom:8px;"></i>
+          <strong style="color:#64748b; font-size:13px;">Nenhum arquivo comercial disponível</strong>
+          <p style="margin:4px 0 0 0; font-size:12px;">Os materiais publicados pela equipe E&amp;E aparecerão aqui.</p>
+        </div>`;
+      return;
+    }
+
+    const catColors = {
+      TABELA: 'background:#e0f2fe; color:#0369a1;',
+      REMUNERACAO: 'background:#dcfce7; color:#15803d;',
+      APRESENTACAO: 'background:#ede9fe; color:#6d28d9;',
+      MANUAL: 'background:#fef3c7; color:#92400e;'
+    };
+
+    cont.innerHTML = filtrados.map(a => {
+      const cat = String(a.categoria || 'TABELA').toUpperCase();
+      const badgeStyle = catColors[cat] || 'background:#f1f5f9; color:#475569;';
+      const dataStr = a.created_at ? new Date(a.created_at).toLocaleDateString('pt-BR') : '';
+      const delBtn = isGestao
+        ? `<button type="button" onclick="window.excluirArquivoComercial('${a.id}')" title="Excluir"
+                   style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; padding:8px 11px; border-radius:10px; cursor:pointer; font-size:12px;">
+             <i class="fa-solid fa-trash"></i>
+           </button>`
+        : '';
+
+      return `
+        <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:15px 18px;
+                    display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:220px;">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:5px;">
+              <span style="padding:2px 10px; border-radius:999px; font-size:10px; font-weight:700; ${badgeStyle}">${cat}</span>
+              <span style="font-size:11px; color:#94a3b8;">${dataStr}</span>
+            </div>
+            <div style="font-size:14px; font-weight:700; color:#0f172a;">${a.titulo}</div>
+            ${a.descricao ? `<div style="font-size:12px; color:#64748b; margin-top:2px;">${a.descricao}</div>` : ''}
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <a href="${a.arquivo_url}" target="_blank" rel="noopener noreferrer" style="
+              background:#1e3c72; color:#fff; text-decoration:none; padding:9px 16px; border-radius:10px;
+              font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+              <i class="fa-solid fa-download"></i> Baixar / Abrir
+            </a>
+            ${delBtn}
+          </div>
+        </div>`;
+    }).join('');
+  };
+
+  window.salvarArquivoComercial = async function () {
+    if (!window.sb) return;
+    const titulo = (document.getElementById('arq-titulo')?.value || '').trim();
+    const categoria = document.getElementById('arq-categoria')?.value || 'TABELA';
+    const descricao = (document.getElementById('arq-descricao')?.value || '').trim();
+    const fileInput = document.getElementById('arq-file');
+    const linkInput = (document.getElementById('arq-link')?.value || '').trim();
+    const file = fileInput?.files?.[0];
+    const btn = document.getElementById('btn-salvar-arquivo');
+
+    if (!titulo) return alert('⚠️ Informe o título do material.');
+    if (!file && !linkInput) return alert('⚠️ Selecione um arquivo para envio ou informe um link externo.');
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
+
+    try {
+      let finalUrl = linkInput;
+      let nomeArquivo = null;
+      let tamanhoBytes = null;
+
+      if (file) {
+        const ext = (file.name.split('.').pop() || 'pdf').toLowerCase();
+        const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+        const { error: upErr } = await window.sb.storage
+          .from('arquivos-comerciais')
+          .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+
+        if (upErr) throw upErr;
+
+        const { data: pub } = window.sb.storage.from('arquivos-comerciais').getPublicUrl(path);
+        finalUrl = pub.publicUrl;
+        nomeArquivo = file.name;
+        tamanhoBytes = file.size;
+      }
+
+      const user = getSessao();
+      const { error: dbErr } = await window.sb
+        .from('arquivos_comerciais')
+        .insert([{
+          tenant_id: user.tenant_id || null,
+          titulo,
+          descricao: descricao || null,
+          categoria,
+          arquivo_url: finalUrl,
+          nome_arquivo: nomeArquivo,
+          tamanho_bytes: tamanhoBytes,
+          criado_por: user.nome || user.username || 'Gestão E&E'
+        }]);
+
+      if (dbErr) throw dbErr;
+
+      document.getElementById('arq-titulo').value = '';
+      document.getElementById('arq-descricao').value = '';
+      document.getElementById('arq-link').value = '';
+      if (fileInput) fileInput.value = '';
+      window.toggleFormArquivo(false);
+
+      await window.carregarArquivosComerciais();
+    } catch (err) {
+      alert('❌ Erro ao salvar arquivo: ' + (err.message || err));
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> Salvar Material';
+    }
+  };
+
+  window.excluirArquivoComercial = async function (id) {
+    if (!confirm('Deseja excluir este arquivo comercial?')) return;
+    try {
+      const { error } = await window.sb.from('arquivos_comerciais').delete().eq('id', id);
+      if (error) throw error;
+      await window.carregarArquivosComerciais();
+    } catch (err) {
+      alert('❌ Erro ao excluir: ' + (err.message || err));
+    }
+  };
+
+  function abrirArquivos() {
+    window.abrirModalArquivos();
   }
 
   // ─────────────────────────────────────────────
