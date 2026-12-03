@@ -438,7 +438,6 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
-  .status-progress-label b { color: #1e293b; font-size: 12px; }
   .status-progress-bar {
     height: 8px;
     background: #f1f5f9;
@@ -497,6 +496,309 @@
     .hero-header h1 { font-size: 20px; }
     .kpi-front-body { grid-template-columns: 1fr; }
   }
+
+  /* ══════════════════════════════════════════════════════════════════
+     MODAL ARQUIVOS COMERCIAIS (PADRÃO ORIGINAL GAS)
+  ══════════════════════════════════════════════════════════════════ */
+  .arq-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100000;
+    padding: 16px;
+  }
+  .arq-modal-overlay.active { display: flex; }
+
+  .arq-modal-box {
+    background: #ffffff;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 820px;
+    overflow: hidden;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+    animation: arqModalIn 0.22s ease-out;
+  }
+  @keyframes arqModalIn {
+    from { opacity: 0; transform: scale(0.95) translateY(8px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .arq-modal-header {
+    background: linear-gradient(135deg, #162c56 0%, #1e3c72 100%);
+    color: #ffffff;
+    padding: 22px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .arq-modal-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .arq-modal-title-wrap i {
+    font-size: 22px;
+    color: #ffffff;
+  }
+  .arq-modal-title-wrap h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .arq-modal-title-wrap p {
+    margin: 2px 0 0 0;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .arq-modal-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    border: none;
+    color: #ffffff;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+  .arq-modal-close:hover { background: rgba(255, 255, 255, 0.25); }
+
+  /* Barra de Abas + Upload */
+  .arq-topbar {
+    padding: 16px 28px 0 28px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: #ffffff;
+  }
+  .arq-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .arq-tab {
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 10px 16px 13px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #64748b;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.2s;
+    font-family: inherit;
+    margin-bottom: -1px;
+  }
+  .arq-tab:hover { color: #1e293b; }
+  .arq-tab.active {
+    color: #2563eb;
+    border-bottom-color: #2563eb;
+  }
+
+  .arq-upload-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 10px;
+  }
+  .arq-cat-select {
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+  }
+  .arq-btn-upload {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: #ffffff;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: inherit;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    transition: all 0.2s;
+  }
+  .arq-btn-upload:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+  }
+  .arq-btn-upload:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  /* Corpo e Card da Última Versão */
+  .arq-modal-body {
+    padding: 24px 28px 18px 28px;
+    background: #ffffff;
+  }
+  .arq-latest-card {
+    border: 1.5px solid #3b82f6;
+    border-radius: 14px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: #ffffff;
+    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.08);
+  }
+  .arq-file-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 220px;
+    flex: 1;
+  }
+  .arq-file-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .arq-file-name {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    word-break: break-word;
+  }
+  .arq-file-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 5px;
+    font-size: 11px;
+    color: #64748b;
+  }
+  .arq-badge-latest {
+    background: #dbeafe;
+    color: #2563eb;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
+
+  .arq-file-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .arq-act-btn {
+    border: none;
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffffff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    font-family: inherit;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .arq-act-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+  .arq-btn-download  { background: #3b82f6; }
+  .arq-btn-preview   { background: #8b5cf6; }
+  .arq-btn-history   { background: #f59e0b; }
+
+  .arq-history-hint {
+    text-align: right;
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 10px;
+  }
+
+  /* Lista expansível de Histórico */
+  .arq-history-panel {
+    margin-top: 14px;
+    border-top: 1px dashed #cbd5e1;
+    padding-top: 14px;
+    display: none;
+  }
+  .arq-history-panel.open { display: block; }
+  .arq-history-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .arq-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .arq-history-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+
+  .arq-modal-footer {
+    padding: 14px 28px;
+    border-top: 1px solid #f1f5f9;
+    background: #ffffff;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .arq-btn-close-footer {
+    background: #f1f5f9;
+    color: #475569;
+    border: none;
+    padding: 9px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .arq-btn-close-footer:hover { background: #e2e8f0; }
 </style>
 
 <div class="home-container">
@@ -640,7 +942,7 @@
     <button class="action-btn success" onclick="HP.irPara('meus_pedidos')">
       <i class="fa-solid fa-list-check"></i> Meus Pedidos
     </button>
-    <button class="action-btn warning" onclick="HP.irPara('suporte')">
+    <button class="action-btn warning" onclick="HP.irPara('suporte_parceiro')">
       <i class="fa-solid fa-headset"></i> Suporte
     </button>
     <button class="action-btn blue" onclick="HP.abrirArquivos()">
@@ -678,8 +980,8 @@
       if (tipo === 'FREELANCER') {
         badge.innerHTML = '⚡ FREELANCER';
       } else if (tipo === 'CONSULTOR') {
-        badge.innerHTML = '💼 CONSULTOR'; // 👈 NOVO BADGE
-        badge.style.background = 'rgba(139, 92, 246, 0.2)'; // Um roxo sutil para diferenciar
+        badge.innerHTML = '💼 CONSULTOR';
+        badge.style.background = 'rgba(139, 92, 246, 0.2)';
         badge.style.borderColor = 'rgba(139, 92, 246, 0.4)';
         badge.style.color = '#c4b5fd';
       } else {
@@ -697,25 +999,20 @@
     const matEl = $('partner-matricula');
     if (matEl) matEl.innerText = user.username || user.matricula || '—';
 
-       const subEl = document.getElementById('hero-subtitle');
+    const subEl = document.getElementById('hero-subtitle');
     if (subEl && tipo === 'CONSULTOR') {
       subEl.innerText = "Aqui está o resumo das suas vendas e das suas comissões individuais.";
     }
   }
 
-  // ── TRAVA DE SEGURANÇA ATUALIZADA ──
   if (window._vexoHomeParceiroLoaded) {
-    console.log('🔄 [VEXO] Dashboard reinjetado — restaurando dados do usuário');
-    atualizarDadosTopo(); // 🔥 Restaura os dados que sumiram
-    return; // Sai do script para não duplicar os eventos e KPIs
+    atualizarDadosTopo();
+    return;
   }
   window._vexoHomeParceiroLoaded = true;
 
-  // ─────────────────────────────────────────────
-  // INIT (Executado apenas na primeira carga)
-  // ─────────────────────────────────────────────
   function init() {
-    atualizarDadosTopo(); // 🔥 Chama a função que criamos
+    atualizarDadosTopo();
 
     const hoje = new Date();
     const anoAtual = hoje.getFullYear();
@@ -742,14 +1039,10 @@
     carregarComunicados();
   }
 
-  // ─────────────────────────────────────────────
-  // DASHBOARD (RPC)
-  // ─────────────────────────────────────────────
   async function carregar() {
     const mes = parseInt($('mes-selecionado')?.value || 0) || (new Date().getMonth() + 1);
     const ano = parseInt($('ano-selecionado')?.value || 0) || new Date().getFullYear();
 
-    // Loading
     ['val-fat-entrante','val-com-estimada','val-fat-ativo','val-com-confirmada'].forEach(id => {
       const el = $(id); if (el) el.innerText = '⏳';
     });
@@ -818,33 +1111,26 @@
   }
 
   function atualizarKPIs(d) {
-    // ─── DADOS ATIVOS ───
     const fatAtivo = Number(d.faturamento_ativo) || 0;
     const qtdAtivo = Number(d.qtd_ativos) || 0;
     const comAtiva = Number(d.comissao_ativa) || 0;
 
-    // ─── DADOS TOTAIS ───
     const fatTotal = Number(d.faturamento_mes) || 0;
     const qtdTotal = Number(d.qtd_vendas) || 0;
     const comTotal = Number(d.comissao_total) || 0;
 
-    // ─── ENTRANTES = TOTAL - ATIVOS ───
     const fatEntrante = Math.max(0, fatTotal - fatAtivo);
     const qtdEntrante = Math.max(0, qtdTotal - qtdAtivo);
     const comEstimada = Math.max(0, comTotal - comAtiva);
 
-    // ─── ATUALIZA DOM ───
-    // Bloco Entrantes
     $('val-fat-entrante').innerText = fmtBRL(fatEntrante);
     $('val-com-estimada').innerText = fmtBRL(comEstimada);
     $('sub-qtd-entrante').innerText = `${qtdEntrante} pedido${qtdEntrante !== 1 ? 's' : ''}`;
 
-    // Bloco Ativos
     $('val-fat-ativo').innerText = fmtBRL(fatAtivo);
     $('val-com-confirmada').innerText = fmtBRL(comAtiva);
     $('sub-qtd-ativo').innerText = `${qtdAtivo} pedido${qtdAtivo !== 1 ? 's' : ''}`;
 
-    // Guarda pra renderizar taxa
     d._qtdEntrante = qtdEntrante;
     d._qtdAtivo = qtdAtivo;
     d._qtdTotal = qtdTotal;
@@ -856,10 +1142,8 @@
 
     const cfg = d.comissao_config || {};
     const porMod = d.por_modalidade || {};
-    
     let html = '';
 
-    // Mapeamento das chaves do banco para os nomes bonitos na tela
     const modalidadesMap = {
       'ACESSOS_NOVOS': { label: 'Acessos Novos', key: 'acessos_novos' },
       'ADITIVO': { label: 'Aditivo', key: 'aditivo' },
@@ -873,12 +1157,10 @@
     };
 
     if (cfg.tipo === 'DETALHADO') {
-      // Itera sobre TODAS as modalidades para garantir que os cards apareçam
       Object.entries(modalidadesMap).forEach(([modKey, mapInfo]) => {
         const perc = cfg[mapInfo.key] ?? 0;
-        // Se não veio do banco (sem venda), zera os valores
         const info = porMod[modKey] || { faturamento: 0, comissao: 0, qtd: 0 };
-        
+
         html += `
           <div class="comissao-card">
             <div class="modalidade">${mapInfo.label}</div>
@@ -891,8 +1173,6 @@
           </div>`;
       });
     } else {
-      // Modo SIMPLIFICADO
-      // Agrupa todas as vendas (exceto renegociação) no card principal
       let fatVendas = 0, comVendas = 0, qtdVendas = 0;
       Object.entries(porMod).forEach(([k, v]) => {
         if (k !== 'RENEGOCIACAO') {
@@ -926,7 +1206,6 @@
         </div>`;
     }
 
-    // Adiciona o Card Total no final
     html += `
       <div class="comissao-card total">
         <div class="modalidade">💰 TOTAL DO MÊS</div>
@@ -979,9 +1258,6 @@
       </div>`;
   }
 
-  // ─────────────────────────────────────────────
-  // COMUNICADOS
-  // ─────────────────────────────────────────────
   async function carregarComunicados() {
     const el = $('comunicados-feed');
     if (!el) return;
@@ -989,7 +1265,13 @@
     try {
       if (!window.sb) throw new Error('Supabase não carregado');
 
-      const { data, error } = await window.sb.rpc('parceiro_listar_comunicados', { p_limite: 3 });
+      const { data, error } = await window.sb
+        .from('comunicados')
+        .select('id, titulo, categoria, created_at')
+        .order('fixado', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(3);
+
       if (error) throw error;
 
       const lista = Array.isArray(data) ? data : [];
@@ -1008,7 +1290,7 @@
         if (cat === 'URGENTE') corBase = '#ef4444';
         else if (cat === 'TREINAMENTO') corBase = '#10b981';
 
-        const data = c.created_at
+        const dataStr = c.created_at
           ? new Date(c.created_at).toLocaleDateString('pt-BR')
           : '';
 
@@ -1016,7 +1298,7 @@
           <div class="comunicado-item" style="border-left-color:${corBase};">
             <span class="cat-tag cat-${cat}">${cat}</span>
             <p title="${(c.titulo || '').replace(/"/g, '&quot;')}">${c.titulo || 'Sem título'}</p>
-            <small>${data}</small>
+            <small>${dataStr}</small>
           </div>`;
       }).join('');
 
@@ -1029,9 +1311,6 @@
     }
   }
 
-  // ─────────────────────────────────────────────
-  // TOGGLE RECOLHER
-  // ─────────────────────────────────────────────
   function toggleComissao() {
     const grid = $('comissao-cards');
     const btn = $('toggle-comissao-btn');
@@ -1064,9 +1343,6 @@
     if (txt) txt.innerText = 'Expandir';
   }
 
-// ─────────────────────────────────────────────
-  // NAVEGAÇÃO (com rotas corrigidas)
-  // ─────────────────────────────────────────────
   function irPara(pagina) {
     if (typeof window.navegar === 'function') {
       window.navegar(pagina);
@@ -1079,157 +1355,140 @@
     irPara('comunicacao_parceiro');
   }
 
-  // ─────────────────────────────────────────────
-  // MODAL DE ARQUIVOS COMERCIAIS (SUPABASE)
-  // ─────────────────────────────────────────────
+  // ══════════════════════════════════════════════════════════════════
+  // MODAL ARQUIVOS COMERCIAIS (TABELA DE PREÇOS / MAPA / BOOK)
+  // ══════════════════════════════════════════════════════════════════
+  const arqState = {
+    abaAtual: 'TABELA',
+    arquivos: [],
+    historicoAberto: false
+  };
+
   function garantirModalArquivos() {
     if (document.getElementById('modal-arquivos-comerciais')) return;
 
-    const modalHtml = `
-      <div id="modal-arquivos-comerciais" style="
-        position:fixed; inset:0; background:rgba(15,23,42,0.72); backdrop-filter:blur(5px);
-        display:none; align-items:center; justify-content:center; z-index:100000; padding:16px;">
-        <div style="
-          background:#ffffff; border-radius:22px; width:100%; max-width:760px; max-height:88vh;
-          display:flex; flex-direction:column; overflow:hidden;
-          box-shadow:0 25px 60px rgba(0,0,0,0.3); font-family:'Poppins',sans-serif;">
+    const html = `
+      <div id="modal-arquivos-comerciais" class="arq-modal-overlay" onclick="if(event.target===this) window.fecharModalArquivos()">
+        <div class="arq-modal-box">
 
-          <!-- Cabeçalho -->
-          <div style="
-            background:linear-gradient(135deg,#1e3c72 0%,#008d95 100%);
-            color:#fff; padding:20px 26px; display:flex; justify-content:space-between; align-items:center;">
-            <div style="display:flex; align-items:center; gap:12px;">
-              <div style="width:42px; height:42px; border-radius:12px; background:rgba(255,255,255,0.16);
-                          display:flex; align-items:center; justify-content:center; font-size:18px;">
-                <i class="fa-solid fa-folder-open"></i>
-              </div>
+          <!-- Header Azul Escuro -->
+          <div class="arq-modal-header">
+            <div class="arq-modal-title-wrap">
+              <i class="fa-solid fa-folder"></i>
               <div>
-                <h3 style="margin:0; font-size:17px; font-weight:800;">Arquivos Comerciais</h3>
-                <p style="margin:2px 0 0 0; font-size:12px; opacity:0.85;">
-                  Tabelas de planos, política de remuneração, apresentações e materiais TIM Empresas
-                </p>
+                <h3>ARQUIVOS COMERCIAIS</h3>
+                <p>Tabelas, mapas e books TIM SMB</p>
               </div>
             </div>
-            <button type="button" onclick="window.fecharModalArquivos()" style="
-              background:rgba(255,255,255,0.18); border:none; width:34px; height:34px;
-              border-radius:50%; color:#fff; font-size:20px; cursor:pointer;">&times;</button>
+            <button type="button" class="arq-modal-close" onclick="window.fecharModalArquivos()" title="Fechar">&times;</button>
           </div>
 
-          <!-- Corpo -->
-          <div style="padding:22px 26px; overflow-y:auto; flex:1; background:#f8fafc;">
-
-            <!-- Área Admin: Adicionar Arquivo -->
-            <div id="arq-admin-area" style="display:none; margin-bottom:20px;">
-              <button type="button" id="btn-toggle-arq-form" onclick="window.toggleFormArquivo()" style="
-                background:#008d95; color:#fff; border:none; padding:10px 18px; border-radius:11px;
-                font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:8px;">
-                <i class="fa-solid fa-cloud-arrow-up"></i> Adicionar Novo Material
+          <!-- Abas + Upload Admin -->
+          <div class="arq-topbar">
+            <div class="arq-tabs" id="arq-tabs-bar">
+              <button type="button" class="arq-tab active" data-cat="TABELA" onclick="window.selecionarAbaArquivo('TABELA', this)">
+                📊 Tabela de Preços
               </button>
-
-              <div id="arq-form-box" style="
-                display:none; background:#fff; border:1.5px solid #cbd5e1; border-radius:16px;
-                padding:18px; margin-top:12px;">
-                <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:12px; margin-bottom:12px;">
-                  <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:#475569; margin-bottom:4px;">Título do Arquivo *</label>
-                    <input type="text" id="arq-titulo" placeholder="Ex: Tabela de Planos TIM Black Empresa 2026"
-                           style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px;">
-                  </div>
-                  <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:#475569; margin-bottom:4px;">Categoria</label>
-                    <select id="arq-categoria" style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px; background:#fff;">
-                      <option value="TABELA">Tabela de Planos</option>
-                      <option value="REMUNERACAO">Política de Remuneração</option>
-                      <option value="APRESENTACAO">Apresentação / Pitch</option>
-                      <option value="MANUAL">Manual / Processo</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div style="margin-bottom:12px;">
-                  <label style="display:block; font-size:11px; font-weight:700; color:#475569; margin-bottom:4px;">Descrição curta (opcional)</label>
-                  <input type="text" id="arq-descricao" placeholder="Ex: Vigência atualizada para vendas novas e portabilidade"
-                         style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px;">
-                </div>
-
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
-                  <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:#475569; margin-bottom:4px;">Enviar Arquivo (PDF, XLSX, DOCX, PNG)</label>
-                    <input type="file" id="arq-file" accept=".pdf,.xlsx,.xls,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg"
-                           style="width:100%; padding:8px; border:1px dashed #94a3b8; border-radius:10px; font-size:12px; background:#f8fafc;">
-                  </div>
-                  <div>
-                    <label style="display:block; font-size:11px; font-weight:700; color:#475569; margin-bottom:4px;">Ou colar Link Externo (Drive / Canva)</label>
-                    <input type="url" id="arq-link" placeholder="https://drive.google.com/..."
-                           style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px;">
-                  </div>
-                </div>
-
-                <div style="display:flex; justify-content:flex-end; gap:10px;">
-                  <button type="button" onclick="window.toggleFormArquivo(false)" style="
-                    background:#f1f5f9; color:#475569; border:none; padding:10px 16px; border-radius:10px;
-                    font-size:12px; font-weight:600; cursor:pointer;">Cancelar</button>
-                  <button type="button" id="btn-salvar-arquivo" onclick="window.salvarArquivoComercial()" style="
-                    background:#1e3c72; color:#fff; border:none; padding:10px 20px; border-radius:10px;
-                    font-size:12px; font-weight:700; cursor:pointer;">
-                    <i class="fa-solid fa-check"></i> Salvar Material
-                  </button>
-                </div>
-              </div>
+              <button type="button" class="arq-tab" data-cat="MAPA" onclick="window.selecionarAbaArquivo('MAPA', this)">
+                🗺️ Mapa de Ofertas
+              </button>
+              <button type="button" class="arq-tab" data-cat="BOOK" onclick="window.selecionarAbaArquivo('BOOK', this)">
+                📱 Book de Aparelhos
+              </button>
             </div>
 
-            <!-- Filtro rápido -->
-            <div style="margin-bottom:14px;">
-              <input type="text" id="arq-busca" placeholder="🔍 Filtrar materiais por nome ou categoria..."
-                     oninput="window.renderizarArquivosComerciais()"
-                     style="width:100%; padding:10px 14px; border:1px solid #e2e8f0; border-radius:12px; font-size:13px; background:#fff;">
+            <div class="arq-upload-controls" id="arq-admin-upload" style="display:none;">
+              <select id="arq-upload-cat" class="arq-cat-select">
+                <option value="TABELA">📊 Tabela</option>
+                <option value="MAPA">🗺️ Mapa de Ofertas</option>
+                <option value="BOOK">📱 Book de Aparelhos</option>
+              </select>
+              <input type="file" id="arq-file-input" style="display:none;"
+                     accept=".xlsx,.xls,.pdf,.png,.jpg,.jpeg,.doc,.docx,.ppt,.pptx"
+                     onchange="window.enviarArquivoComercial(this)">
+              <button type="button" class="arq-btn-upload" id="btn-arq-upload"
+                      onclick="document.getElementById('arq-file-input').click()">
+                <i class="fa-solid fa-plus"></i> Enviar Arquivo
+              </button>
             </div>
-
-            <!-- Lista de Arquivos -->
-            <div id="arq-lista-container" style="display:flex; flex-direction:column; gap:10px;">
-              <div style="text-align:center; padding:35px; color:#94a3b8; font-size:13px;">
-                <i class="fa-solid fa-circle-notch fa-spin"></i> Carregando arquivos...
-              </div>
-            </div>
-
           </div>
+
+          <!-- Conteúdo da Aba -->
+          <div class="arq-modal-body" id="arq-modal-conteudo">
+            <div style="text-align:center; padding:35px; color:#94a3b8; font-size:13px;">
+              <i class="fa-solid fa-circle-notch fa-spin" style="font-size:24px; color:#2563eb;"></i>
+              <p style="margin-top:8px;">Carregando arquivos...</p>
+            </div>
+          </div>
+
+          <!-- Rodapé -->
+          <div class="arq-modal-footer">
+            <button type="button" class="arq-btn-close-footer" onclick="window.fecharModalArquivos()">Fechar</button>
+          </div>
+
         </div>
       </div>`;
 
-    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    document.body.insertAdjacentHTML('beforeend', html);
   }
 
-  let _listaArquivosCache = [];
+  function formatarTamanhoKB(bytes) {
+    const b = Number(bytes) || 0;
+    if (!b) return '—';
+    return (b / 1024).toFixed(1) + ' KB';
+  }
 
-  window.toggleFormArquivo = function (forcar) {
-    const box = document.getElementById('arq-form-box');
-    if (!box) return;
-    const abrir = typeof forcar === 'boolean' ? forcar : (box.style.display === 'none');
-    box.style.display = abrir ? 'block' : 'none';
-  };
+  function formatarDataHoraArq(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  function getIconeArquivo(nome) {
+    const ext = String(nome || '').split('.').pop().toLowerCase();
+    if (['xlsx', 'xls', 'csv'].includes(ext)) return '📊';
+    if (['pdf'].includes(ext)) return '📄';
+    if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) return '🖼️';
+    return '📁';
+  }
 
   window.abrirModalArquivos = async function () {
     garantirModalArquivos();
     const modal = document.getElementById('modal-arquivos-comerciais');
-    modal.style.display = 'flex';
+    modal.classList.add('active');
 
     const user = getSessao();
     const role = String(user.role || '').toUpperCase().trim();
     const isGestao = ['ADMINISTRADOR', 'ADMIN', 'MASTER', 'BACKOFFICE', 'GERENTE', 'DIRETORIA'].includes(role);
-    const adminArea = document.getElementById('arq-admin-area');
-    if (adminArea) adminArea.style.display = isGestao ? 'block' : 'none';
+    const adminBar = document.getElementById('arq-admin-upload');
+    if (adminBar) adminBar.style.display = isGestao ? 'flex' : 'none';
 
+    arqState.historicoAberto = false;
     await window.carregarArquivosComerciais();
   };
 
   window.fecharModalArquivos = function () {
     const modal = document.getElementById('modal-arquivos-comerciais');
-    if (modal) modal.style.display = 'none';
+    if (modal) modal.classList.remove('active');
+  };
+
+  window.selecionarAbaArquivo = function (cat, btnEl) {
+    arqState.abaAtual = cat;
+    arqState.historicoAberto = false;
+
+    document.querySelectorAll('#arq-tabs-bar .arq-tab').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+
+    const sel = document.getElementById('arq-upload-cat');
+    if (sel) sel.value = cat;
+
+    window.renderizarAbaArquivos();
   };
 
   window.carregarArquivosComerciais = async function () {
-    const cont = document.getElementById('arq-lista-container');
-    if (!cont || !window.sb) return;
+    const body = document.getElementById('arq-modal-conteudo');
+    if (!body || !window.sb) return;
 
     try {
       const { data, error } = await window.sb
@@ -1238,151 +1497,52 @@
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      _listaArquivosCache = data || [];
-      window.renderizarArquivosComerciais();
+      arqState.arquivos = data || [];
+      window.renderizarAbaArquivos();
     } catch (err) {
-      cont.innerHTML = `
-        <div style="background:#fef2f2; color:#991b1b; padding:18px; border-radius:12px; font-size:12px; text-align:center;">
+      body.innerHTML = `
+        <div style="text-align:center; padding:30px; color:#dc2626; font-size:13px;">
           Erro ao carregar arquivos: ${err.message || err}
         </div>`;
     }
   };
 
-  window.renderizarArquivosComerciais = function () {
-    const cont = document.getElementById('arq-lista-container');
-    if (!cont) return;
-
-    const user = getSessao();
-    const role = String(user.role || '').toUpperCase().trim();
-    const isGestao = ['ADMINISTRADOR', 'ADMIN', 'MASTER', 'BACKOFFICE', 'GERENTE', 'DIRETORIA'].includes(role);
-    const termo = (document.getElementById('arq-busca')?.value || '').toLowerCase().trim();
-
-    const filtrados = _listaArquivosCache.filter(a => {
-      if (!termo) return true;
-      return `${a.titulo || ''} ${a.descricao || ''} ${a.categoria || ''}`.toLowerCase().includes(termo);
-    });
-
-    if (filtrados.length === 0) {
-      cont.innerHTML = `
-        <div style="background:#fff; border:1px dashed #cbd5e1; border-radius:14px; padding:40px 20px; text-align:center; color:#94a3b8;">
-          <i class="fa-regular fa-folder-open" style="font-size:30px; display:block; margin-bottom:8px;"></i>
-          <strong style="color:#64748b; font-size:13px;">Nenhum arquivo comercial disponível</strong>
-          <p style="margin:4px 0 0 0; font-size:12px;">Os materiais publicados pela equipe E&amp;E aparecerão aqui.</p>
-        </div>`;
-      return;
-    }
-
-    const catColors = {
-      TABELA: 'background:#e0f2fe; color:#0369a1;',
-      REMUNERACAO: 'background:#dcfce7; color:#15803d;',
-      APRESENTACAO: 'background:#ede9fe; color:#6d28d9;',
-      MANUAL: 'background:#fef3c7; color:#92400e;'
-    };
-
-    cont.innerHTML = filtrados.map(a => {
-      const cat = String(a.categoria || 'TABELA').toUpperCase();
-      const badgeStyle = catColors[cat] || 'background:#f1f5f9; color:#475569;';
-      const dataStr = a.created_at ? new Date(a.created_at).toLocaleDateString('pt-BR') : '';
-      const delBtn = isGestao
-        ? `<button type="button" onclick="window.excluirArquivoComercial('${a.id}')" title="Excluir"
-                   style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; padding:8px 11px; border-radius:10px; cursor:pointer; font-size:12px;">
-             <i class="fa-solid fa-trash"></i>
-           </button>`
-        : '';
-
-      return `
-        <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:15px 18px;
-                    display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
-          <div style="flex:1; min-width:220px;">
-            <div style="display:flex; align-items:center; gap:8px; margin-bottom:5px;">
-              <span style="padding:2px 10px; border-radius:999px; font-size:10px; font-weight:700; ${badgeStyle}">${cat}</span>
-              <span style="font-size:11px; color:#94a3b8;">${dataStr}</span>
-            </div>
-            <div style="font-size:14px; font-weight:700; color:#0f172a;">${a.titulo}</div>
-            ${a.descricao ? `<div style="font-size:12px; color:#64748b; margin-top:2px;">${a.descricao}</div>` : ''}
-          </div>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <a href="${a.arquivo_url}" target="_blank" rel="noopener noreferrer" style="
-              background:#1e3c72; color:#fff; text-decoration:none; padding:9px 16px; border-radius:10px;
-              font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
-              <i class="fa-solid fa-download"></i> Baixar / Abrir
-            </a>
-            ${delBtn}
-          </div>
-        </div>`;
-    }).join('');
+  window.toggleHistoricoArquivos = function () {
+    arqState.historicoAberto = !arqState.historicoAberto;
+    const panel = document.getElementById('arq-history-panel');
+    if (panel) panel.classList.toggle('open', arqState.historicoAberto);
   };
 
-  window.salvarArquivoComercial = async function () {
-    if (!window.sb) return;
-    const titulo = (document.getElementById('arq-titulo')?.value || '').trim();
-    const categoria = document.getElementById('arq-categoria')?.value || 'TABELA';
-    const descricao = (document.getElementById('arq-descricao')?.value || '').trim();
-    const fileInput = document.getElementById('arq-file');
-    const linkInput = (document.getElementById('arq-link')?.value || '').trim();
-    const file = fileInput?.files?.[0];
-    const btn = document.getElementById('btn-salvar-arquivo');
+  window.visualizarArquivoComercial = function (url, nome) {
+    if (!url) return;
+    const ext = String(nome || url).split('?')[0].split('.').pop().toLowerCase();
+    // Planilhas Office abrem direto no visualizador online da Microsoft
+    if (['xlsx', 'xls', 'doc', 'docx', 'ppt', 'pptx'].includes(ext)) {
+      window.open('https://view.officeapps.live.com/op/view.aspx?src=' + encodeURIComponent(url), '_blank', 'noopener');
+    } else {
+      window.open(url, '_blank', 'noopener');
+    }
+  };
 
-    if (!titulo) return alert('⚠️ Informe o título do material.');
-    if (!file && !linkInput) return alert('⚠️ Selecione um arquivo para envio ou informe um link externo.');
-
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
-
+  window.baixarArquivoComercial = async function (url, nome) {
     try {
-      let finalUrl = linkInput;
-      let nomeArquivo = null;
-      let tamanhoBytes = null;
-
-      if (file) {
-        const ext = (file.name.split('.').pop() || 'pdf').toLowerCase();
-        const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-
-        const { error: upErr } = await window.sb.storage
-          .from('arquivos-comerciais')
-          .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
-
-        if (upErr) throw upErr;
-
-        const { data: pub } = window.sb.storage.from('arquivos-comerciais').getPublicUrl(path);
-        finalUrl = pub.publicUrl;
-        nomeArquivo = file.name;
-        tamanhoBytes = file.size;
-      }
-
-      const user = getSessao();
-      const { error: dbErr } = await window.sb
-        .from('arquivos_comerciais')
-        .insert([{
-          tenant_id: user.tenant_id || null,
-          titulo,
-          descricao: descricao || null,
-          categoria,
-          arquivo_url: finalUrl,
-          nome_arquivo: nomeArquivo,
-          tamanho_bytes: tamanhoBytes,
-          criado_por: user.nome || user.username || 'Gestão E&E'
-        }]);
-
-      if (dbErr) throw dbErr;
-
-      document.getElementById('arq-titulo').value = '';
-      document.getElementById('arq-descricao').value = '';
-      document.getElementById('arq-link').value = '';
-      if (fileInput) fileInput.value = '';
-      window.toggleFormArquivo(false);
-
-      await window.carregarArquivosComerciais();
-    } catch (err) {
-      alert('❌ Erro ao salvar arquivo: ' + (err.message || err));
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-check"></i> Salvar Material';
+      const resp = await fetch(url);
+      const blob = await resp.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = nome || 'arquivo';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+    } catch (e) {
+      window.open(url, '_blank', 'noopener');
     }
   };
 
   window.excluirArquivoComercial = async function (id) {
-    if (!confirm('Deseja excluir este arquivo comercial?')) return;
+    if (!confirm('Deseja remover esta versão do histórico?')) return;
     try {
       const { error } = await window.sb.from('arquivos_comerciais').delete().eq('id', id);
       if (error) throw error;
@@ -1392,13 +1552,168 @@
     }
   };
 
+  window.renderizarAbaArquivos = function () {
+    const body = document.getElementById('arq-modal-conteudo');
+    if (!body) return;
+
+    const user = getSessao();
+    const role = String(user.role || '').toUpperCase().trim();
+    const isGestao = ['ADMINISTRADOR', 'ADMIN', 'MASTER', 'BACKOFFICE', 'GERENTE', 'DIRETORIA'].includes(role);
+
+    const lista = arqState.arquivos.filter(a => String(a.categoria || 'TABELA').toUpperCase() === arqState.abaAtual);
+
+    if (lista.length === 0) {
+      body.innerHTML = `
+        <div style="border:1.5px dashed #cbd5e1; border-radius:14px; padding:42px 20px; text-align:center; color:#94a3b8;">
+          <div style="font-size:32px; margin-bottom:8px;">📂</div>
+          <strong style="color:#475569; font-size:14px;">Nenhum arquivo enviado nesta aba</strong>
+          <p style="margin:4px 0 0 0; font-size:12px;">Clique em "+ Enviar Arquivo" acima para publicar a primeira versão.</p>
+        </div>`;
+      return;
+    }
+
+    const atual = lista[0];
+    const anteriores = lista.slice(1);
+    const totalVersoes = lista.length;
+    const nomeExibicao = atual.nome_arquivo || atual.titulo || 'Arquivo';
+    const icone = getIconeArquivo(nomeExibicao);
+
+    const btnHistorico = totalVersoes > 1
+      ? `<button type="button" class="arq-act-btn arq-btn-history" onclick="window.toggleHistoricoArquivos()">
+           <i class="fa-solid fa-clock-rotate-left"></i> Histórico (${totalVersoes})
+         </button>`
+      : '';
+
+    const hintHistorico = anteriores.length > 0
+      ? `<div class="arq-history-hint">⏳ ${anteriores.length} versão(ões) anterior(es) disponível(is) no histórico</div>`
+      : '';
+
+    const htmlHistorico = anteriores.length > 0
+      ? `<div id="arq-history-panel" class="arq-history-panel ${arqState.historicoAberto ? 'open' : ''}">
+           <div class="arq-history-title">
+             <i class="fa-solid fa-clock-rotate-left" style="color:#f59e0b;"></i> Versões Anteriores
+           </div>
+           <div class="arq-history-list">
+             ${anteriores.map(ant => {
+               const nomeAnt = ant.nome_arquivo || ant.titulo || 'Arquivo';
+               const delAnt = isGestao
+                 ? `<button type="button" onclick="window.excluirArquivoComercial('${ant.id}')" title="Excluir versão"
+                            style="background:#fee2e2;color:#dc2626;border:none;padding:6px 9px;border-radius:7px;cursor:pointer;font-size:11px;">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>`
+                 : '';
+               return `
+                 <div class="arq-history-item">
+                   <div>
+                     <strong style="color:#1e293b;">${getIconeArquivo(nomeAnt)} ${nomeAnt}</strong>
+                     <div style="font-size:11px; color:#64748b; margin-top:2px;">
+                       🕒 ${formatarDataHoraArq(ant.created_at)} &nbsp;·&nbsp; 📦 ${formatarTamanhoKB(ant.tamanho_bytes)}
+                     </div>
+                   </div>
+                   <div style="display:flex; gap:6px; align-items:center;">
+                     <button type="button" class="arq-act-btn arq-btn-download" style="padding:6px 10px; font-size:11px;"
+                             onclick="window.baixarArquivoComercial('${ant.arquivo_url}', '${nomeAnt.replace(/'/g, "\'")}')">
+                       <i class="fa-solid fa-download"></i> Baixar
+                     </button>
+                     <button type="button" class="arq-act-btn arq-btn-preview" style="padding:6px 10px; font-size:11px;"
+                             onclick="window.visualizarArquivoComercial('${ant.arquivo_url}', '${nomeAnt.replace(/'/g, "\'")}')">
+                       <i class="fa-solid fa-eye"></i> Visualizar
+                     </button>
+                     ${delAnt}
+                   </div>
+                 </div>`;
+             }).join('')}
+           </div>
+         </div>`
+      : '';
+
+    body.innerHTML = `
+      <div class="arq-latest-card">
+        <div class="arq-file-left">
+          <div class="arq-file-icon">${icone}</div>
+          <div>
+            <div class="arq-file-name">${nomeExibicao}</div>
+            <div class="arq-file-meta">
+              <span>🕒 ${formatarDataHoraArq(atual.created_at)}</span>
+              <span>📦 ${formatarTamanhoKB(atual.tamanho_bytes)}</span>
+              <span class="arq-badge-latest">ÚLTIMA VERSÃO</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="arq-file-actions">
+          <button type="button" class="arq-act-btn arq-btn-download"
+                  onclick="window.baixarArquivoComercial('${atual.arquivo_url}', '${nomeExibicao.replace(/'/g, "\'")}')">
+            <i class="fa-solid fa-download"></i> Baixar
+          </button>
+          <button type="button" class="arq-act-btn arq-btn-preview"
+                  onclick="window.visualizarArquivoComercial('${atual.arquivo_url}', '${nomeExibicao.replace(/'/g, "\'")}')">
+            <i class="fa-solid fa-eye"></i> Visualizar
+          </button>
+          ${btnHistorico}
+        </div>
+      </div>
+      ${hintHistorico}
+      ${htmlHistorico}`;
+  };
+
+  window.enviarArquivoComercial = async function (inputEl) {
+    const file = inputEl?.files?.[0];
+    if (!file || !window.sb) return;
+
+    const categoria = document.getElementById('arq-upload-cat')?.value || arqState.abaAtual || 'TABELA';
+    const btn = document.getElementById('btn-arq-upload');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
+    }
+
+    try {
+      const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
+      const path = `${categoria.toLowerCase()}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+      const { error: upErr } = await window.sb.storage
+        .from('arquivos-comerciais')
+        .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+
+      if (upErr) throw upErr;
+
+      const { data: pub } = window.sb.storage.from('arquivos-comerciais').getPublicUrl(path);
+      const user = getSessao();
+
+      const { error: dbErr } = await window.sb
+        .from('arquivos_comerciais')
+        .insert([{
+          tenant_id: user.tenant_id || null,
+          titulo: file.name,
+          categoria,
+          arquivo_url: pub.publicUrl,
+          nome_arquivo: file.name,
+          tamanho_bytes: file.size,
+          criado_por: user.nome || user.username || 'Gestão E&E'
+        }]);
+
+      if (dbErr) throw dbErr;
+
+      // Muda automaticamente para a aba em que o arquivo foi enviado
+      const tabBtn = document.querySelector(`#arq-tabs-bar .arq-tab[data-cat="${categoria}"]`);
+      window.selecionarAbaArquivo(categoria, tabBtn);
+      await window.carregarArquivosComerciais();
+    } catch (err) {
+      alert('❌ Erro ao enviar arquivo: ' + (err.message || err));
+    } finally {
+      inputEl.value = '';
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-plus"></i> Enviar Arquivo';
+      }
+    }
+  };
+
   function abrirArquivos() {
     window.abrirModalArquivos();
   }
 
-  // ─────────────────────────────────────────────
-  // API PÚBLICA
-  // ─────────────────────────────────────────────
   window.HP = {
     carregar,
     toggleComissao,
