@@ -1415,7 +1415,7 @@
     const ITENS_POR_PAGINA = 15;
     let dadosFiltrados = [];
 
-    // ============ SESSÃO ============
+// ============ SESSÃO ============
     const sessaoStorage = JSON.parse(sessionStorage.getItem('usuarioLogado') || '{}');
     const meta = window.VEXO?.user?.user_metadata || {};
     const sessao = {
@@ -1423,7 +1423,8 @@
       nome: (sessaoStorage.nome || meta.nome || window.VEXO?.user?.email || '').toString().trim()
     };
     const cargoUsuario = sessao.role.toUpperCase();
-    const podeEditar = (cargoUsuario === "ADMINISTRADOR" || cargoUsuario === "BACKOFFICE");
+    const CARGOS_EDICAO = ['ADMINISTRADOR', 'ADMIN', 'BACKOFFICE', 'GERENTE', 'GERENTE/SUPERVISOR'];
+    const podeEditar = CARGOS_EDICAO.includes(cargoUsuario);
     const podeVerPendencias = podeEditar;
 
     // ============ DOM ============
@@ -1736,7 +1737,7 @@ function filtrarClientes() {
       document.body.style.overflow = 'auto';
     }
 
-    function salvarCliente() {
+function salvarCliente() {
       if (!podeEditar) { showToast("Sem permissão para editar", 'error'); return; }
       const btn = $('btnSalvarModal');
       btn.innerText = '⏳ Salvando...';
@@ -1753,8 +1754,16 @@ function filtrarClientes() {
       google.script.run
         .withSuccessHandler(res => {
           btn.innerText = '💾 Salvar Alterações'; btn.disabled = false;
-          if (res && res.success) { showToast('Cliente atualizado!', 'success'); fecharModal(); carregarClientes(); }
-          else showToast('Erro: ' + (res?.message || 'desconhecido'), 'error');
+          if (res && res.success) {
+            showToast('Cliente atualizado no banco principal!', 'success');
+            fecharModal();
+            carregarClientes();
+            if (abaAtual === 'consultar' && inputConsulta?.value?.trim()) {
+              executarConsultaCliente();
+            }
+          } else {
+            showToast('Erro: ' + (res?.message || 'desconhecido'), 'error');
+          }
         })
         .withFailureHandler(err => { btn.innerText = '💾 Salvar Alterações'; btn.disabled = false; showToast('Erro: ' + err, 'error'); })
         .atualizarCadastroCliente(dados);
@@ -1926,7 +1935,41 @@ function filtrarClientes() {
         </div>`;
     }
 
-       function renderHistoricoCliente(cliente, contratos) {
+    window.abrirEdicaoPorConsulta = function (cnpjBusca) {
+      const cnpjLimpo = String(cnpjBusca || '').replace(/\D/g, '');
+      const daBase = clientesData.find(c => String(c.cnpj || '').replace(/\D/g, '') === cnpjLimpo);
+      if (daBase) {
+        abrirModal(daBase);
+        return;
+      }
+      if (window._ultimoClienteConsultado) {
+        const c = window._ultimoClienteConsultado;
+        abrirModal({
+          linha: c.linha || c.id || '',
+          cnpj: c.cnpj || '',
+          ie: c.ie || '',
+          razao: c.razao || '',
+          codigoCliente: c.codigo_cliente || '',
+          codigoAdmin: c.codigo_admin || '',
+          loginAdmin: c.login_admin || '',
+          senha: c.senha || '',
+          cep: c.cep || '',
+          endereco: c.endereco || '',
+          numeroEndereco: c.numero_endereco || '',
+          complemento: c.complemento || '',
+          bairro: c.bairro || '',
+          cidade: c.cidade || '',
+          uf: c.uf || '',
+          nomeAdmin: c.nome_admin || '',
+          cpfAdmin: c.cpf_admin || '',
+          email: c.email || '',
+          contatoFin: c.contato_fin || ''
+        });
+      }
+    };
+function renderHistoricoCliente(cliente, contratos) {
+      window._ultimoClienteConsultado = cliente;
+
       let totalMensal = 0, linhasAtivas = 0, totalLinhas = 0;
       contratos.forEach(c => {
         const ativo = String(c.status || '').toUpperCase().includes('ATIVADO');
@@ -1938,19 +1981,43 @@ function filtrarClientes() {
         });
       });
 
+      const enderecoCompleto = [
+        cliente.endereco,
+        cliente.numero_endereco ? `nº ${cliente.numero_endereco}` : '',
+        cliente.bairro,
+        cliente.cidade && cliente.uf ? `${cliente.cidade}/${cliente.uf}` : (cliente.cidade || cliente.uf)
+      ].filter(Boolean).join(', ');
+
+      const botaoEditarConsulta = podeEditar
+        ? `<button onclick="window.abrirEdicaoPorConsulta('${esc(cliente.cnpj || '')}')"
+             style="background: #1e3c72; color: white; border: none; padding: 9px 16px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 3px 10px rgba(30,60,114,0.2); transition: all 0.2s;">
+             <i class="fas fa-edit"></i> Editar Cadastro
+           </button>`
+        : '';
+
+      const telWhatsCliente = String(cliente.contato_fin || '').replace(/\D/g, '');
+      const contatoHtml = cliente.contato_fin
+        ? (telWhatsCliente.length >= 10
+            ? `<a href="https://wa.me/55${telWhatsCliente}" target="_blank" style="color:#059669; text-decoration:none; display:inline-flex; align-items:center; gap:5px;"><i class="fab fa-whatsapp" style="color:#25d366;"></i> ${esc(cliente.contato_fin)}</a>`
+            : esc(cliente.contato_fin))
+        : '—';
+
       const clienteHtml = `
         <div class="cliente-card-resumo">
           <div class="header-row">
             <div>
-              <h3>🏢 ${esc(cliente.razao || '—')}</h3>
+              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px;">
+                <h3 style="margin: 0;">🏢 ${esc(cliente.razao || '—')}</h3>
+                ${botaoEditarConsulta}
+              </div>
               <div class="meta">
                 <b>CNPJ:</b> ${esc(cliente.cnpj || '—')}
+                ${cliente.ie ? `&nbsp;•&nbsp; <b>IE:</b> ${esc(cliente.ie)}` : ''}
                 ${cliente.cep ? `&nbsp;•&nbsp; <b>CEP:</b> ${esc(cliente.cep)}` : ''}
               </div>
             </div>
             <div class="codigos">
               <span>CÓDIGO CLIENTE</span>
-              <!-- 🔥 APLICADO O HELPER AQUI -->
               <b style="color:#1e3c72;">${esc(formatarCodigoCliente(cliente.codigo_cliente))}</b>
               <span>CÓDIGO ADMINISTRADOR</span>
               <b style="color:#991b1b;">${esc(cliente.codigo_admin || 'N/A')}</b>
@@ -1958,9 +2025,11 @@ function filtrarClientes() {
           </div>
           <div class="info-grid">
             <div class="item"><span>Administrador</span><b>${esc(cliente.nome_admin || '—')}</b></div>
-            <div class="item"><span>E-mail</span><b>${esc(cliente.email || '—')}</b></div>
-            <div class="item"><span>Contato Financeiro</span><b>${esc(cliente.contato_fin || '—')}</b></div>
+            <div class="item"><span>E-mail</span><b>${cliente.email ? `<a href="mailto:${esc(cliente.email)}" style="color:#1e3c72; text-decoration:none;">${esc(cliente.email)}</a>` : '—'}</b></div>
+            <div class="item"><span>Contato Financeiro</span><b>${contatoHtml}</b></div>
             <div class="item"><span>Localização</span><b>${esc(cliente.cidade || '')}${cliente.uf ? '/' + esc(cliente.uf) : ''}</b></div>
+            ${enderecoCompleto ? `<div class="item" style="grid-column: span 2;"><span>Endereço de Faturamento</span><b>${esc(enderecoCompleto)}</b></div>` : ''}
+            ${cliente.login_admin ? `<div class="item"><span>Login Meu TIM</span><b>${esc(cliente.login_admin)}</b></div>` : ''}
           </div>
         </div>`;
 
@@ -1982,6 +2051,16 @@ function filtrarClientes() {
         return;
       }
 
+      const fmtData = (dt) => {
+        if (!dt) return '';
+        const s = String(dt).split('T')[0];
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+          const [a, m, d] = s.split('-');
+          return `${d}/${m}/${a}`;
+        }
+        return String(dt);
+      };
+
       let contratosHtml = '';
       contratos.forEach(c => {
         const status = String(c.status || 'PENDENTE').toUpperCase();
@@ -1991,33 +2070,41 @@ function filtrarClientes() {
         else if (status.includes('APROVADO')) { corStatus = '#3730a3'; bgStatus = '#e0e7ff'; }
         else if (status.includes('PENDENTE')) { corStatus = '#92400e'; bgStatus = '#fef3c7'; }
 
+        const vencimento = c.vencimento || c.dia_vencimento || (c.linhas && c.linhas[0]?.vencimento) || (c.linhas && c.linhas[0]?.dia_vencimento);
+        const dtAtvContrato = fmtData(c.data_de_ativacao || c.data_ativacao || c.data_radar);
+        const formaPag = c.forma_pagamento || c.tipo_fatura;
+        const origemVenda = c.parceiro_nome || c.escritorio || c.origem;
+        const fidelidade = c.fidelidade || (c.linhas && c.linhas[0]?.fidelidade);
+        const protocolo = c.protocolo || c.numero_pedido;
+        const obsContrato = c.obs || c.observacoes;
+
+        const badgesDetalhes = [
+          vencimento ? `<span style="background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; padding:4px 10px; border-radius:8px; font-size:11px; font-weight:700;">📅 Vencimento: Dia ${esc(vencimento)}</span>` : '',
+          dtAtvContrato ? `<span style="background:#ecfdf5; color:#065f46; border:1px solid #6ee7b7; padding:4px 10px; border-radius:8px; font-size:11px; font-weight:700;">⚡ Ativação: ${esc(dtAtvContrato)}</span>` : '',
+          formaPag ? `<span style="background:#f8fafc; color:#334155; border:1px solid #cbd5e1; padding:4px 10px; border-radius:8px; font-size:11px; font-weight:600;">💳 ${esc(formaPag)}</span>` : '',
+          fidelidade ? `<span style="background:#faf5ff; color:#6b21a8; border:1px solid #e9d5ff; padding:4px 10px; border-radius:8px; font-size:11px; font-weight:600;">🔒 Fidelidade: ${esc(fidelidade)}</span>` : '',
+          origemVenda ? `<span style="background:#f1f5f9; color:#475569; border:1px solid #e2e8f0; padding:4px 10px; border-radius:8px; font-size:11px; font-weight:600;">🏢 ${esc(origemVenda)}</span>` : '',
+          protocolo ? `<span style="background:#f1f5f9; color:#475569; border:1px solid #e2e8f0; padding:4px 10px; border-radius:8px; font-size:11px; font-weight:600;">🔖 Pedido: ${esc(protocolo)}</span>` : ''
+        ].filter(Boolean).join('');
+
         let subtotal = 0;
-        
+
         const linhasHtml = (c.linhas || []).map(l => {
           const v = parseValorBR(l.valor);
           subtotal += v;
-          
-          // 🔥 NOVO: Busca a data de ativação (aceita variações de nome)
-          const dtAtivacaoRaw = l.data_de_ativacao || l.data_ativacao || c.data_de_ativacao || c.data_ativacao;
-          let dtAtvFormatada = '';
-          
-          if (dtAtivacaoRaw) {
-            if (/^\d{4}-\d{2}-\d{2}/.test(dtAtivacaoRaw)) {
-               const [a, m, d] = dtAtivacaoRaw.split('T')[0].split('-');
-               dtAtvFormatada = `${d}/${m}/${a}`;
-            } else {
-               dtAtvFormatada = dtAtivacaoRaw;
-            }
-          }
+
+          const dtAtvFormatada = fmtData(l.data_de_ativacao || l.data_ativacao || c.data_de_ativacao || c.data_ativacao);
+          const vencLinha = l.vencimento || l.dia_vencimento;
 
           return `
             <div class="linha-item">
               <div class="left">
                 <span class="numero">📱 ${esc(l.numero || '—')}</span>
                 <span class="plano">(${esc(l.plano || 'sem plano')})</span>
+                ${l.modalidade && l.modalidade !== c.modalidade ? `<span style="background:#e0e7ff; color:#3730a3; padding:2px 7px; border-radius:6px; font-size:10px; font-weight:700;">${esc(l.modalidade)}</span>` : ''}
                 ${l.operadora ? `<span class="doadora">Doadora: ${esc(l.operadora)}</span>` : ''}
-                <!-- 🔥 NOVO: Badge de data de ativação -->
-                ${dtAtvFormatada ? `<span style="font-size:10px; color:#065f46; background:#ecfdf5; padding:2px 6px; border-radius:4px; font-weight:700; border: 1px solid #6ee7b7; margin-left: 6px;" title="Data de Ativação">⚡ Ativado: ${esc(dtAtvFormatada)}</span>` : ''}
+                ${dtAtvFormatada ? `<span style="font-size:10px; color:#065f46; background:#ecfdf5; padding:2px 6px; border-radius:4px; font-weight:700; border: 1px solid #6ee7b7;" title="Data de Ativação">⚡ Ativado: ${esc(dtAtvFormatada)}</span>` : ''}
+                ${vencLinha ? `<span style="font-size:10px; color:#1e40af; background:#eff6ff; padding:2px 6px; border-radius:4px; font-weight:700; border: 1px solid #bfdbfe;">📅 Venc: Dia ${esc(vencLinha)}</span>` : ''}
               </div>
               <span class="valor">${formatMoeda(v)}</span>
             </div>`;
@@ -2035,7 +2122,16 @@ function filtrarClientes() {
               </div>
               <span class="contrato-status" style="color:${corStatus}; background:${bgStatus};">${esc(status)}</span>
             </div>
+
+            ${badgesDetalhes ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">${badgesDetalhes}</div>` : ''}
+
             <div class="contrato-linhas">${linhasHtml}</div>
+
+            ${obsContrato ? `
+              <div style="margin-top:12px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:8px 12px; font-size:12px; color:#92400e;">
+                <strong>📝 Obs:</strong> ${esc(obsContrato)}
+              </div>` : ''}
+
             <div class="contrato-total">
               Total Mensal: <strong>${formatMoeda(subtotal)}</strong>
             </div>
