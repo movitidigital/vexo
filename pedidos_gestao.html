@@ -1020,14 +1020,10 @@
   <div class="filters-bar">
     <div class="filter-group">
       <label><i class="fas fa-filter"></i> STATUS</label>
-      <select id="filtro-status">
+<select id="filtro-status">
         <option value="todos">Todos os Status</option>
         <option value="0">📥 Pendente de Input</option>
         <option value="1">📝 Input Realizado</option>
-        <option value="2">🔒 Antifraude Aprovado</option>
-        <option value="3">📋 Docs Validados BOC</option>
-        <option value="4">📄 Nota Fiscal Emitida</option>
-        <option value="5">🚚 Confirmação Logística</option>
         <option value="6">✅ Ativado</option>
       </select>
     </div>
@@ -1280,23 +1276,15 @@ var pendingDataParams = window.pendingDataParams;
   // ============================================
   // MAPEAMENTO DE STATUS
   // ============================================
- var STATUS_INFO = {
+var STATUS_INFO = {
   "PENDENTE DE INPUT": { etapa: 0, label: "Pendente de Input", icone: "📥", classe: "status-0" },
   "1. INPUT REALIZADO": { etapa: 1, label: "Input Realizado", icone: "📝", classe: "status-1" },
-  "2. ANTIFRAUDE APROVADO": { etapa: 2, label: "Antifraude Aprovado", icone: "🔒", classe: "status-2" },
-  "3. DOCS VALIDADOS BOC": { etapa: 3, label: "Docs Validados BOC", icone: "📋", classe: "status-3" },
-  "4. NOTA FISCAL EMITIDA": { etapa: 4, label: "Nota Fiscal Emitida", icone: "📄", classe: "status-4" },
-  "5. CONFIRMAÇÃO LOGÍSTICA": { etapa: 5, label: "Confirmação Logística", icone: "🚚", classe: "status-5" },
   "6. ATIVADO": { etapa: 6, label: "Ativado", icone: "✅", classe: "status-6" }
 };
 
 var STATUS_LIST = [
   "PENDENTE DE INPUT",
   "1. INPUT REALIZADO",
-  "2. ANTIFRAUDE APROVADO",
-  "3. DOCS VALIDADOS BOC",
-  "4. NOTA FISCAL EMITIDA",
-  "5. CONFIRMAÇÃO LOGÍSTICA",
   "6. ATIVADO"
 ];
   // ═══════════════════════════════════════════════════════════
@@ -2923,26 +2911,25 @@ function handleDetailClick(event) {
   abrirDetalhes(idUnico, origem);
 }
   
-  function gerarTimeline(etapaAtual) {
+function gerarTimeline(etapaAtual) {
+    // Se houver pedido legado entre 2 e 5 no banco, trata visualmente como etapa 1 (Input Realizado)
+    const etapaNorm = (etapaAtual >= 2 && etapaAtual <= 5) ? 1 : Number(etapaAtual || 0);
+
     const steps = [
       { etapa: 0, icone: "📥" },
       { etapa: 1, icone: "📝" },
-      { etapa: 2, icone: "🔒" },
-      { etapa: 3, icone: "📋" },
-      { etapa: 4, icone: "📄" },
-      { etapa: 5, icone: "🚚" },
       { etapa: 6, icone: "✅" }
     ];
     
     let html = '<div class="timeline-steps">';
     for (let i = 0; i < steps.length; i++) {
       let statusClass = 'pending';
-      if (etapaAtual > steps[i].etapa) statusClass = 'completed';
-      else if (etapaAtual === steps[i].etapa) statusClass = 'active';
+      if (etapaNorm > steps[i].etapa) statusClass = 'completed';
+      else if (etapaNorm === steps[i].etapa) statusClass = 'active';
       
       html += `<span class="timeline-dot ${statusClass}">${steps[i].icone}</span>`;
       if (i < steps.length - 1) {
-        html += `<span class="timeline-line ${etapaAtual > steps[i].etapa ? 'completed' : ''}"></span>`;
+        html += `<span class="timeline-line ${etapaNorm > steps[i].etapa ? 'completed' : ''}"></span>`;
       }
     }
     html += '</div>';
