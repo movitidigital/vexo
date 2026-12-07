@@ -1022,17 +1022,17 @@
     </div>
   </div>
 
-  <!-- ABAS -->
+<!-- ABAS -->
   <div class="tabs-container">
-    <button id="btnTodos" class="tab-btn active" data-tab="todos"><i class="fas fa-database"></i> Base Completa <span id="badgeTodos" class="tab-badge">0</span></button>
+    <button id="btnTodos" class="tab-btn" data-tab="todos"><i class="fas fa-database"></i> Base Completa <span id="badgeTodos" class="tab-badge">0</span></button>
     <button id="btnPendentes" class="tab-btn" data-tab="pendentes" style="display: none;"><i class="fas fa-exclamation-triangle"></i> Pendências <span id="badgePendentes" class="tab-badge">0</span></button>
-    <button id="btnConsultar" class="tab-btn" data-tab="consultar"><i class="fas fa-search"></i> Consultar Histórico do Cliente</button>
+    <button id="btnConsultar" class="tab-btn active" data-tab="consultar"><i class="fas fa-search"></i> Consultar Cliente do Escritório</button>
     <button id="btnCofre" class="tab-btn" data-tab="cofre"> <i class="fas fa-bullseye"></i> Cofre de Oportunidades <span id="badgeCofre" class="tab-badge">0</span> </button>
   </div>
 
   <!-- ═══════════════ ABA: BASE COMPLETA / PENDÊNCIAS ═══════════════ -->
-  <div id="tab-listagem">
-
+<div id="tab-listagem" style="display: none;">
+  
     <div class="search-section">
       <div class="search-box">
         <i class="fas fa-search search-icon"></i>
@@ -1077,28 +1077,30 @@
     </div>
   </div>
 
-  <!-- ═══════════════ ABA: CONSULTAR HISTÓRICO ═══════════════ -->
-  <div id="tab-consultar" style="display: none;">
+<!-- ═══════════════ ABA: CONSULTAR HISTÓRICO ═══════════════ -->
+  <div id="tab-consultar" style="display: block;">
 
     <div class="consulta-header">
-      <h2><i class="fas fa-history"></i> Histórico do Cliente</h2>
-      <p>Consulte todas as compras, contratos e linhas ativas de uma empresa — por CNPJ, Razão Social ou Código do Cliente.</p>
-      <div class="consulta-search">
+      <h2><i class="fas fa-building"></i> Consultar Cliente do Escritório</h2>
+      <p>Pesquise qualquer cliente cadastrado na nossa base por CNPJ, Razão Social ou Código para ver contratos, linhas ativas e histórico.</p>
+      <div class="consulta-search" style="position: relative;">
         <input type="text" id="inputConsulta" class="consulta-input"
-          placeholder="Ex: 46.060.040/0001-20 ou parte da razão social ou código..."
+          placeholder="Digite CNPJ, Razão Social ou Código do Cliente..."
           autocomplete="new-password" name="vexo_consulta_nao_autofill_xyz" data-lpignore="true" data-1p-ignore="true"
           onkeydown="if(event.key==='Enter') executarConsultaCliente()">
         <button id="btnConsulta" class="consulta-btn" onclick="executarConsultaCliente()">
           <i class="fas fa-search"></i> Pesquisar
         </button>
       </div>
+      <!-- Lista rápida de sugestões da base carregada -->
+      <div id="sugestoesConsulta" style="display: none; margin-top: 10px; background: white; border: 1px solid #cbd5e1; border-radius: 12px; max-height: 240px; overflow-y: auto; box-shadow: 0 8px 20px rgba(0,0,0,0.08);"></div>
     </div>
 
     <div id="resultadoConsulta">
       <div class="empty-consulta">
-        <i class="fas fa-building"></i>
-        <h3>Digite acima para começar</h3>
-        <p>O histórico de contratos e linhas aparecerá aqui.</p>
+        <i class="fas fa-search"></i>
+        <h3>Consulte um cliente da base do escritório</h3>
+        <p>Digite acima o nome, CNPJ ou código para abrir o histórico completo de contratos e linhas.</p>
       </div>
     </div>
   </div>
@@ -1408,7 +1410,7 @@
   (function() {
     // ============ ESTADO ============
     let clientesData = [];
-    let abaAtual = 'todos';
+    let abaAtual = 'consultar';
     let paginaAtual = 1;
     const ITENS_POR_PAGINA = 15;
     let dadosFiltrados = [];
@@ -1847,6 +1849,66 @@ function filtrarClientes() {
         .buscarHistoricoCliente(termo);
     };
 
+    // ============ AUTOCOMPLETE RÁPIDO NA BASE DO ESCRITÓRIO ============
+    inputConsulta?.addEventListener('input', function () {
+      const box = $('sugestoesConsulta');
+      if (!box) return;
+      const termo = (this.value || '').trim().toLowerCase();
+      if (termo.length < 2 || !clientesData.length) {
+        box.style.display = 'none';
+        return;
+      }
+
+      const normalizar = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const termoNorm = normalizar(termo);
+      const termoLimpo = termo.replace(/\D/g, '');
+
+      const matches = clientesData.filter(c => {
+        const cnpj = (c.cnpj || '').toLowerCase();
+        const cnpjLimpo = cnpj.replace(/\D/g, '');
+        const razaoNorm = normalizar(c.razao);
+        const cod = (c.codigoCliente || '').toLowerCase();
+        return razaoNorm.includes(termoNorm)
+          || cnpj.includes(termo)
+          || (termoLimpo.length >= 2 && cnpjLimpo.includes(termoLimpo))
+          || cod.includes(termo);
+      }).slice(0, 8);
+
+      if (!matches.length) {
+        box.style.display = 'none';
+        return;
+      }
+
+      box.innerHTML = matches.map(c => `
+        <div class="sugestao-item" data-cnpj="${esc(c.cnpj || c.razao)}"
+             style="padding: 10px 16px; border-bottom: 1px solid #f1f5f9; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px;"
+             onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='white'">
+          <div>
+            <div style="font-weight: 700; font-size: 13px; color: #1e293b;">${esc(c.razao || '—')}</div>
+            <div style="font-size: 11px; color: #64748b; font-family: monospace;">CNPJ: ${esc(c.cnpj || '—')} ${c.codigoCliente ? '• Cód: ' + esc(c.codigoCliente) : ''}</div>
+          </div>
+          <span style="font-size: 11px; font-weight: 700; color: #1e3c72; background: #eff6ff; padding: 4px 10px; border-radius: 20px;">Ver Histórico →</span>
+        </div>
+      `).join('');
+      box.style.display = 'block';
+
+      box.querySelectorAll('.sugestao-item').forEach(el => {
+        el.addEventListener('click', function () {
+          inputConsulta.value = this.getAttribute('data-cnpj');
+          box.style.display = 'none';
+          executarConsultaCliente();
+        });
+      });
+    });
+
+    // Esconde sugestões ao pesquisar
+    const _execOrig = window.executarConsultaCliente;
+    window.executarConsultaCliente = function () {
+      const box = $('sugestoesConsulta');
+      if (box) box.style.display = 'none';
+      _execOrig();
+    };
+
     function renderErroConsulta(msg) {
       resultadoConsulta.innerHTML = `
         <div class="empty-consulta">
@@ -2001,7 +2063,6 @@ function filtrarClientes() {
         const agora = Date.now();
         if (agora - ultimaCarga < INTERVALO_MIN) return;
         if (!visivel() || !vazia()) return;
-        if (abaAtual === 'consultar') return;
         console.log(`🔄 [clientes] Auto-recarga (${origem})`);
         ultimaCarga = agora;
         try { carregarClientes(); } catch(e) { console.warn(e); }
@@ -2018,6 +2079,9 @@ function filtrarClientes() {
     // ============ INICIAR ============
     console.log('👤 Sessão:', sessao);
     carregarClientes();
+    if (sessionStorage.getItem('vexoAbrirCofreAuto') !== 'true') {
+      setTimeout(() => inputConsulta?.focus(), 200);
+      }
   })();
 
 // ═══════════════════════════════════════════════════════════
