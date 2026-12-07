@@ -2976,13 +2976,11 @@ function atualizarStatus(idUnico, direcao, origem) {
   if (direcao === 'avancar' && isPendenteInput) {
     console.log("🚀 Iniciando UX de Teletransporte para Lançamento...");
 
-    // Filtro de Segurança: Ignorar modalidades proibidas
     if (pedido.modalidade === "TROCA DE TECNOLOGIA E-SIM") {
       showToast('⚠️ Esta modalidade não permite transferência automática.', 'warning');
       return;
     }
 
-    // 🔥 MONTA OS DADOS PARA O FORMULÁRIO (INCLUINDO bancoDeDadosId)
     const pedidoData = {
       linha: pedido.linha,
       origem: pedido.origem,
@@ -2995,17 +2993,11 @@ function atualizarStatus(idUnico, direcao, origem) {
       linhas: pedido.linhas_agrupadas || []
     };
 
-    console.log(`🏦 bancoDeDadosId sendo enviado: ${pedidoData.bancoDeDadosId || 'NULL'}`);
-
     sessionStorage.setItem('pedidoParaInput', JSON.stringify(pedidoData));
-
     showLoading('Preparando pedido para INPUT...');
 
     const sessao = JSON.parse(sessionStorage.getItem('usuarioLogado') || '{}');
     const nomeUsuario = sessao.nome || sessao.username || 'Sistema';
-
-    // 🔥 RENOMEADO: antes era `const idUnico = ...` (shadowing do parâmetro).
-    //    Agora usa `idUnicoFinal` para deixar claro que é o valor do pedido.
     const idUnicoFinal = pedido.id_unico || '';
     const bancoDeDadosId = pedido.bancoDeDadosId || null;
 
@@ -3042,18 +3034,23 @@ function atualizarStatus(idUnico, direcao, origem) {
   }
 
   // ============================================
-  // FLUXO NORMAL PARA OUTROS STATUS
+  // FLUXO ENXUTO DE 3 ETAPAS (0 <-> 1 <-> 6)
   // ============================================
-  let novoIdx = pedido.status_etapa;
-  if (direcao === 'avancar') novoIdx++;
-  else novoIdx--;
+  // Normaliza pedidos antigos que porventura estejam entre etapas 2 e 5 como etapa 1
+  const etapaAtual = (pedido.status_etapa >= 2 && pedido.status_etapa <= 5) ? 1 : Number(pedido.status_etapa);
+  let novoStatus = null;
 
-  if (novoIdx < 0 || novoIdx > 6) return;
+  if (direcao === 'avancar') {
+    if (etapaAtual === 0) novoStatus = "1. INPUT REALIZADO";
+    else if (etapaAtual === 1) novoStatus = "6. ATIVADO";
+  } else {
+    if (etapaAtual === 6) novoStatus = "1. INPUT REALIZADO";
+    else if (etapaAtual === 1) novoStatus = "PENDENTE DE INPUT";
+  }
 
-  const novoStatus = STATUS_LIST[novoIdx];
+  if (!novoStatus) return;
 
   // 🔥 VALIDAÇÃO ESPECIAL PARA ATIVAÇÃO (etapa 6)
-  // Só permite avançar para "6. ATIVADO" se a Data de Ativação RADAR e o Código do Cliente estiverem preenchidos
   if (novoStatus === "6. ATIVADO") {
     console.log(`📌 [Validação etapa 6] data_radar: ${pedido.data_radar || 'VAZIO'} | codigoCliente: ${pedido.codigoCliente || 'VAZIO'}`);
 
@@ -3061,7 +3058,6 @@ function atualizarStatus(idUnico, direcao, origem) {
     const faltaCodigo = !pedido.codigoCliente  || String(pedido.codigoCliente).trim()  === "";
 
     if (faltaRadar || faltaCodigo) {
-      // 🔥 Toast único com TODAS as pendências (evita 2 toasts em sequência)
       const pendencias = [];
       if (faltaRadar)  pendencias.push("📅 Data de Ativação RADAR");
       if (faltaCodigo) pendencias.push("🆔 Código do Cliente");
@@ -3072,7 +3068,6 @@ function atualizarStatus(idUnico, direcao, origem) {
         'warning'
       );
 
-      // 🔥 Abre o detalhe DEPOIS que o toast apareceu (usuário vê o aviso primeiro)
       setTimeout(() => abrirDetalhes(linha, origem), 700);
       return;
     }
@@ -3085,21 +3080,11 @@ function atualizarStatus(idUnico, direcao, origem) {
     direcao === 'avancar' ? '<i class="fas fa-arrow-right"></i> Avançar Etapa' : '<i class="fas fa-arrow-left"></i> Voltar Etapa',
     `Deseja ${direcao === 'avancar' ? 'avançar' : 'voltar'} o pedido <strong>${pedido.cliente.substring(0, 40)}</strong> da etapa <strong>${statusAtualLabel}</strong> para <strong>${novoStatusLabel}</strong>?`,
     () => {
-      // ═══════════════════════════════════════════════════════
-      // BOC: modal de data simples
-      // ═══════════════════════════════════════════════════════
-      if (novoStatus === "3. DOCS VALIDADOS BOC") {
-        showDateModal('boc', (data) => executarAtualizacaoStatus(linha, origem, novoStatus, null, data));
-
-      // ═══════════════════════════════════════════════════════
       // ATIVAÇÃO: modal com pré-preenchimento + cross-validation RADAR × TIM
-      // ═══════════════════════════════════════════════════════
-      } else if (novoStatus === "6. ATIVADO") {
+      if (novoStatus === "6. ATIVADO") {
         showDateModal(
           'ativacao',
           (data) => {
-            // 🔥 CROSS-CHECK: se RADAR tem data e diverge em mês/ano do que foi digitado,
-            //    abre um modal de confirmação em cima do modal de data.
             const radar = pedido.data_radar;
             if (radar) {
               const r = parseDataBR(radar);
@@ -3116,24 +3101,17 @@ function atualizarStatus(idUnico, direcao, origem) {
                   `A data no <b>RADAR</b> está em <b style="color:#b45309;">${radarFormatado}</b> e a data que você digitou é <b style="color:#b45309;">${timFormatado}</b>.
                    <br><br>Elas estão em <b>meses/anos diferentes</b>. Isso pode fazer o pedido ser contabilizado no mês errado.
                    <br><br><span style="font-size:12px;color:#64748b;">Se o RADAR está errado, clique em Cancelar, corrija o card "Ativação no Sistema RADAR" no detalhe do pedido e tente de novo.</span>`,
-                  // Confirmou mesmo assim
                   () => executarAtualizacaoStatus(linha, origem, novoStatus, data, null),
-                  // Cancelou
                   () => showToast('Operação cancelada. Corrija a data do RADAR antes de ativar.', 'info')
                 );
                 return;
               }
             }
 
-            // Sem divergência (ou sem RADAR preenchido), segue o fluxo normal
             executarAtualizacaoStatus(linha, origem, novoStatus, data, null);
           },
-          pedido.data_radar || null   // 🔥 3º parâmetro: pré-preenche o input e mostra hint
+          pedido.data_radar || null
         );
-
-      // ═══════════════════════════════════════════════════════
-      // DEMAIS ETAPAS: segue sem data
-      // ═══════════════════════════════════════════════════════
       } else {
         executarAtualizacaoStatus(linha, origem, novoStatus, null, null);
       }
@@ -3189,7 +3167,7 @@ function executarAtualizacaoStatus(idUnico, origem, novoStatus, dataAtivacao, da
   // Atualizar localmente (UI instantânea) se encontrou o pedido
   if (pedido) {
     pedido.status_raw = novoStatus;
-    pedido.status_etapa = STATUS_LIST.indexOf(novoStatus);
+    pedido.status_etapa = STATUS_INFO[novoStatus]?.etapa ?? 0;
     pedido.data_ultima_atualizacao = new Date().toLocaleString('pt-BR');
     if (dataAtivacao) pedido.data_ativacao = dataAtivacao;
     if (dataBoc) pedido.data_aprovacao_boc = dataBoc;
@@ -3613,18 +3591,19 @@ function renderizarDetalhes(pedido) {
       .salvarCodigoClienteBackend(pedidoAtual.id_unico, pedidoAtual.origem, codigo, pedidoAtual.bancoDeDadosId);
   }
 
-  const statusInfo = (typeof STATUS_INFO !== 'undefined') ? STATUS_INFO : {
+const statusInfo = (typeof STATUS_INFO !== 'undefined') ? STATUS_INFO : {
     "PENDENTE DE INPUT": { etapa: 0, label: "Pendente de Input", icone: "📥", classe: "status-0" },
     "1. INPUT REALIZADO": { etapa: 1, label: "Input Realizado", icone: "📝", classe: "status-1" },
-    "2. ANTIFRAUDE APROVADO": { etapa: 2, label: "Antifraude Aprovado", icone: "🔒", classe: "status-2" },
-    "3. DOCS VALIDADOS BOC": { etapa: 3, label: "Docs Validados BOC", icone: "📋", classe: "status-3" },
-    "4. NOTA FISCAL EMITIDA": { etapa: 4, label: "Nota Fiscal Emitida", icone: "📄", classe: "status-4" },
-    "5. CONFIRMAÇÃO LOGÍSTICA": { etapa: 5, label: "Confirmação Logística", icone: "🚚", classe: "status-5" },
     "6. ATIVADO": { etapa: 6, label: "Ativado", icone: "✅", classe: "status-6" }
   };
 
+  // Normaliza status legados (etapas 2 a 5) para Input Realizado
+  const statusKeyNormalizado = (pedido.status_etapa >= 2 && pedido.status_etapa <= 5)
+    ? "1. INPUT REALIZADO"
+    : pedido.status_raw;
+
   const formatMoeda = (v) => `R$ ${(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
-  const status = statusInfo[pedido.status_raw] || statusInfo["PENDENTE DE INPUT"];
+  const status = statusInfo[statusKeyNormalizado] || statusInfo["PENDENTE DE INPUT"];
 
   const escapeHtml = (text) => {
     if (!text) return '';
@@ -3637,45 +3616,43 @@ function renderizarDetalhes(pedido) {
   };
 
   const gerarTimelineDetalhes = (etapaAtual) => {
+    const etapaNorm = (etapaAtual >= 2 && etapaAtual <= 5) ? 1 : Number(etapaAtual || 0);
+
     const steps = [
       { etapa: 0, nome: "Pendente de Input", icone: "📥", descricao: "Aguardando o backoffice realizar o input do pedido no sistema TIM" },
       { etapa: 1, nome: "Input Realizado", icone: "📝", descricao: "Backoffice concluiu o cadastro do pedido no sistema TIM" },
-      { etapa: 2, nome: "Antifraude Aprovado", icone: "🔒", descricao: "Análise de crédito e antifraude aprovada pela TIM" },
-      { etapa: 3, nome: "Docs Validados BOC", icone: "📋", descricao: "Documentação validada pelo Backoffice de Contratos" },
-      { etapa: 4, nome: "Nota Fiscal Emitida", icone: "📄", descricao: "Nota fiscal do serviço emitida" },
-      { etapa: 5, nome: "Confirmação Logística", icone: "🚚", descricao: "Chip/SIMCard enviado e logística confirmada" },
       { etapa: 6, nome: "Ativado", icone: "✅", descricao: "Linha ativada e comissionável" }
     ];
 
     let html = '<div class="timeline-detalhes" style="background: #f8fafc; padding: 24px; border-radius: 16px; margin-bottom: 24px;">';
     html += '<div style="margin-bottom: 16px; font-size: 12px; font-weight: 600; color: #64748b;"><i class="fas fa-chart-line"></i> Fluxo de Aprovação</div>';
-    html += '<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">';
+    html += '<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">';
 
     for (let i = 0; i < steps.length; i++) {
       let stepStatusClass = 'pending';
       let showTooltip = false;
-      if (etapaAtual > steps[i].etapa) { stepStatusClass = 'completed'; showTooltip = true; }
-      else if (etapaAtual === steps[i].etapa) { stepStatusClass = 'active'; showTooltip = true; }
+      if (etapaNorm > steps[i].etapa) { stepStatusClass = 'completed'; showTooltip = true; }
+      else if (etapaNorm === steps[i].etapa) { stepStatusClass = 'active'; showTooltip = true; }
       
       const tooltipAttr = showTooltip ? `data-tooltip="${escapeHtml(steps[i].descricao)}"` : '';
       html += `
-        <div class="timeline-step-item ${stepStatusClass}" ${tooltipAttr} style="display: flex; flex-direction: column; align-items: center; min-width: 60px; cursor: ${showTooltip ? 'help' : 'default'};">
+        <div class="timeline-step-item ${stepStatusClass}" ${tooltipAttr} style="display: flex; flex-direction: column; align-items: center; min-width: 90px; cursor: ${showTooltip ? 'help' : 'default'};">
           <div class="timeline-dot-large ${stepStatusClass}" style="width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; background: ${stepStatusClass === 'completed' ? '#10b981' : stepStatusClass === 'active' ? '#3b82f6' : '#f1f5f9'}; color: ${stepStatusClass === 'pending' ? '#94a3b8' : 'white'}; margin-bottom: 8px; transition: all 0.2s;">
             ${steps[i].icone}
           </div>
-          <div class="timeline-label" style="font-size: 10px; font-weight: 600; text-align: center; color: ${stepStatusClass === 'completed' ? '#10b981' : stepStatusClass === 'active' ? '#3b82f6' : '#94a3b8'}; max-width: 80px;">
-            ${steps[i].nome.substring(0, 15)}${steps[i].nome.length > 15 ? '..' : ''}
+          <div class="timeline-label" style="font-size: 11px; font-weight: 600; text-align: center; color: ${stepStatusClass === 'completed' ? '#10b981' : stepStatusClass === 'active' ? '#3b82f6' : '#94a3b8'}; max-width: 110px;">
+            ${steps[i].nome}
           </div>
         </div>
       `;
       if (i < steps.length - 1) {
-        html += `<div class="timeline-connector ${etapaAtual > steps[i].etapa ? 'completed' : ''}" style="flex: 1; height: 2px; background: ${etapaAtual > steps[i].etapa ? '#10b981' : '#e2e8f0'}; border-radius: 2px;"></div>`;
+        html += `<div class="timeline-connector ${etapaNorm > steps[i].etapa ? 'completed' : ''}" style="flex: 1; height: 2px; background: ${etapaNorm > steps[i].etapa ? '#10b981' : '#e2e8f0'}; border-radius: 2px;"></div>`;
       }
     }
     html += '</div></div>';
     return html;
   };
-
+	
   // ============================================
   // LÓGICA DE CONTEÚDO (FIBRA vs MÓVEL)
   // ============================================
@@ -4012,7 +3989,7 @@ function renderizarDetalhes(pedido) {
       .status-header-badge { display: inline-flex; align-items: center; gap: 8px; background: ${statusColor}15; padding: 8px 16px; border-radius: 30px; font-size: 13px; font-weight: 600; color: ${statusColor}; }
       .timeline-dot-large { transition: transform 0.2s ease; }
       .timeline-step-item.completed:hover .timeline-dot-large, .timeline-step-item.active:hover .timeline-dot-large { transform: scale(1.1); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
-      @media (max-width: 768px) { .info-grid { grid-template-columns: 1fr; gap: 12px; } .timeline-detalhes { overflow-x: auto; padding: 16px; } .timeline-detalhes > div { min-width: 500px; } .timeline-step-item .timeline-label { font-size: 8px; } .timeline-dot-large { width: 36px !important; height: 36px !important; font-size: 16px !important; } .linha-item { flex-direction: column; align-items: flex-start; gap: 12px; } .linha-valor { text-align: left; width: 100%; } .status-header-badge { font-size: 11px; padding: 6px 12px; } }
+      @media (max-width: 768px) { .info-grid { grid-template-columns: 1fr; gap: 12px; } .timeline-detalhes { padding: 16px; } .timeline-step-item .timeline-label { font-size: 8px; } .timeline-dot-large { width: 36px !important; height: 36px !important; font-size: 16px !important; } .linha-item { flex-direction: column; align-items: flex-start; gap: 12px; } .linha-valor { text-align: left; width: 100%; } .status-header-badge { font-size: 11px; padding: 6px 12px; } }
     </style>
 
     <!-- STATUS HEADER -->
