@@ -3576,9 +3576,9 @@ function renderizarDetalhes(pedido) {
           
           // 🔥 3. Atualiza o input na tela
           if (input) {
-             input.value = codigo;
-             input.style.borderColor = '#10b981';
-             setTimeout(() => input.style.borderColor = '', 1500);
+            input.value = codigo;
+            input.style.borderColor = '#10b981';
+            setTimeout(() => input.style.borderColor = '', 1500);
           }
         } else {
           showToast(res.message || 'Erro ao salvar', 'error');
@@ -3591,7 +3591,7 @@ function renderizarDetalhes(pedido) {
       .salvarCodigoClienteBackend(pedidoAtual.id_unico, pedidoAtual.origem, codigo, pedidoAtual.bancoDeDadosId);
   }
 
-const statusInfo = (typeof STATUS_INFO !== 'undefined') ? STATUS_INFO : {
+  const statusInfo = (typeof STATUS_INFO !== 'undefined') ? STATUS_INFO : {
     "PENDENTE DE INPUT": { etapa: 0, label: "Pendente de Input", icone: "📥", classe: "status-0" },
     "1. INPUT REALIZADO": { etapa: 1, label: "Input Realizado", icone: "📝", classe: "status-1" },
     "6. ATIVADO": { etapa: 6, label: "Ativado", icone: "✅", classe: "status-6" }
@@ -3827,7 +3827,24 @@ const statusInfo = (typeof STATUS_INFO !== 'undefined') ? STATUS_INFO : {
         if (!linhasPorPlano[key]) linhasPorPlano[key] = { plano: linha.plano, quantidade: 0, valorTotal: 0, numeros: [], modalidades: new Set(), data: linha.data || pedido.data_criacao };
         linhasPorPlano[key].quantidade++;
         linhasPorPlano[key].valorTotal += Number(linha.valor) || 0;
-        if (linha.numero) linhasPorPlano[key].numeros.push({ numero: linha.numero, operadora: linha.operadora_doadora || '', modalidade: linha.modalidade || '' });
+        if (linha.numero) {
+          const operadoraCapturada = (
+            linha.operadora_doadora ||
+            linha.operadora ||
+            linha.operadoraDoadora ||
+            linha.doadora ||
+            linha.operadora_origem ||
+            pedido.operadora_doadora ||
+            pedido.operadora ||
+            ''
+          ).toString().trim();
+
+          linhasPorPlano[key].numeros.push({
+            numero: linha.numero,
+            operadora: operadoraCapturada,
+            modalidade: linha.modalidade || pedido.modalidade || ''
+          });
+        }
         if (linha.modalidade) linhasPorPlano[key].modalidades.add(linha.modalidade);
       });
 
@@ -3866,6 +3883,21 @@ const statusInfo = (typeof STATUS_INFO !== 'undefined') ? STATUS_INFO : {
 
                           const isPortabilidade = modUpper.includes('PORTABILIDADE');
 
+                          let tagOperadoraHtml = '';
+                          if (isPortabilidade && objNum.operadora) {
+                            const opUp = objNum.operadora.toUpperCase();
+                            let bgOp = '#fee2e2', corOp = '#b91c1c', bordaOp = '#fecaca';
+                            if (opUp.includes('VIVO')) { bgOp = '#f3e8ff'; corOp = '#6b21a8'; bordaOp = '#e9d5ff'; }
+                            else if (opUp.includes('OI')) { bgOp = '#fef3c7'; corOp = '#b45309'; bordaOp = '#fde68a'; }
+                            else if (opUp.includes('CLARO')) { bgOp = '#fee2e2'; corOp = '#b91c1c'; bordaOp = '#fecaca'; }
+
+                            tagOperadoraHtml = `
+                              <span style="background: ${bgOp}; color: ${corOp}; padding: 2px 9px; border-radius: 12px; font-size: 10px; font-weight: 800; border: 1px solid ${bordaOp}; display: inline-flex; align-items: center; gap: 4px; text-transform: uppercase;" title="Operadora Doadora: ${escapeHtml(objNum.operadora)}">
+                                <i class="fas fa-sim-card"></i> ${escapeHtml(objNum.operadora)}
+                              </span>
+                            `;
+                          }
+
                           return `
                             <span class="linha-numero" style="background: #f8fafc; padding: 5px 10px; border-radius: 8px; font-size: 12px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid #e2e8f0; margin-bottom: 4px;">
                               <span onclick="copiarTelefone('${objNum.numero}')" style="color: #475569; font-weight: 600; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px;" title="Clique para copiar o número"> 
@@ -3876,11 +3908,7 @@ const statusInfo = (typeof STATUS_INFO !== 'undefined') ? STATUS_INFO : {
                                 <i class="fas ${iconBadge}"></i> ${escapeHtml(modalidadeTexto)}
                               </span>
 
-                              ${isPortabilidade && objNum.operadora ? `
-                                <span style="background: #fee2e2; color: #b91c1c; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 700; border: 1px solid #fecaca; display: inline-flex; align-items: center; gap: 4px;" title="Operadora Doadora: ${escapeHtml(objNum.operadora)}">
-                                  <i class="fas fa-building"></i> ${escapeHtml(objNum.operadora)}
-                                </span>
-                              ` : ''}
+                              ${tagOperadoraHtml}
                             </span>
                           `;
                         }).join('')}
