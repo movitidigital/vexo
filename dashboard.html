@@ -1832,8 +1832,9 @@ function renderizarDashboard(dados) {
   const modsFaturamento = ["PRIMEIRA ATIVAÇÃO", "PORTABILIDADE", "ADITIVO", "MIGRAÇÃO TT"];
   const modsGross = ["PRIMEIRA ATIVAÇÃO", "PORTABILIDADE", "ADITIVO"]; 
   
-  let fatInput = 0, fatAtivo = 0;
+let fatInput = 0, fatAtivo = 0;
   let portInput = 0, portAtivo = 0;
+  let portLinhasInput = 0, portLinhasAtivo = 0;
   let grossInput = 0, grossAtivo = 0;
   let renegInput = 0, renegAtivo = 0;
 
@@ -1850,14 +1851,21 @@ function renderizarDashboard(dados) {
         fatInput += valor;
         if (isAtivo) {
           fatAtivo += valor;
-          if (mod.includes("PORTABILIDADE")) portAtivo += valor;
+          if (mod.includes("PORTABILIDADE")) {
+            portAtivo += valor;
+            portLinhasAtivo++;
+          }
           if (modsGross.some(termo => mod.includes(termo))) grossAtivo++;
         }
-        if (mod.includes("PORTABILIDADE")) portInput += valor;
+        if (mod.includes("PORTABILIDADE")) {
+          portInput += valor;
+          portLinhasInput++;
+        }
         if (modsGross.some(termo => mod.includes(termo))) grossInput++;
       }
     });
   }
+  const portLinhasEsteira = Math.max(0, portLinhasInput - portLinhasAtivo);
 
   // Para a Loja (Gestão) usamos os valores Loja. Para o Consultor, os valores Individuais.
   const calcFatInput = dados.isGestao ? (Number(dados.fatInputLoja) || 0) : (Number(dados.fatInputIndiv) || 0);
@@ -1979,7 +1987,7 @@ function renderizarDashboard(dados) {
         </div>
       </div>
 
-      <!-- CARD PORTABILIDADE -->
+<!-- CARD PORTABILIDADE -->
       <div class="card-meta-box" style="background: white; padding: 22px; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.02);">
         <div style="display: flex; justify-content: space-between; align-items: flex-start;">
           <span style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase;">🔄 Portabilidade</span>
@@ -1989,10 +1997,17 @@ function renderizarDashboard(dados) {
         <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 6px;">
           <span>Meta: ${formatMoeda(metaPortTopo)}</span>
         </div>
-        <div style="width: 100%; height: 8px; background: #f1f5f9; border-radius: 10px; overflow: hidden; margin-bottom: 8px; display: flex;">
+        <div style="width: 100%; height: 8px; background: #f1f5f9; border-radius: 10px; overflow: hidden; margin-bottom: 12px; display: flex;">
           <div style="width: ${percPort}%; height: 100%; background: #a855f7; transition: width 1s ease-in-out;"></div>
         </div>
-        <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; border-top: 1px dashed #e2e8f0; padding-top: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; border-top: 1px dashed #e2e8f0; padding-top: 10px; margin-bottom: 6px;">
+          <span style="color: #64748b;">📱 Gross (linhas):</span>
+          <span style="color: #7e22ce; font-weight: 800;">
+            ${portLinhasAtivo} linha(s)
+            ${portLinhasEsteira > 0 ? `<span style="color: #b45309; font-size: 10px; font-weight: 700;">(+${portLinhasEsteira} est.)</span>` : ''}
+          </span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 600;">
           <span style="color: #64748b;">⏳ Na esteira:</span>
           <span style="color: #b45309; font-weight: 800;">${formatMoeda(portInput - portAtivo)}</span>
         </div>
