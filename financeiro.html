@@ -1795,7 +1795,7 @@ ${!espelhoLiberado ? `
         logoUrl = signed?.signedUrl || '';
       } catch (e) {}
 
-      const renderTabela = (titulo, emoji, cor, vendas, pctAplicado) => {
+const renderTabela = (titulo, emoji, cor, vendas, pctAplicado) => {
         if (!vendas.length) {
           return `<div class="sect" style="border-left:4px solid ${cor};">
             <div class="sect-head" style="background:${cor};"><span>${emoji} ${titulo}</span><span>TAXA: ${pctAplicado}%</span></div>
@@ -1807,6 +1807,7 @@ ${!espelhoLiberado ? `
         const rows = vendas.map(v => {
           const valor = Number(v.valor || 0);
           const com = valor * Number(pctAplicado || 0) / 100;
+          const vendedor = v.consultor || v.vendedor || v.consultor_nome || v.parceiro || v.nome_parceiro || v.responsavel || '—';
           somaV += valor; somaC += com;
           return `<tr>
             <td>${formatarData(v.data)}</td>
@@ -1814,6 +1815,7 @@ ${!espelhoLiberado ? `
             <td>${v.cnpj || '—'}</td>
             <td>${v.modalidade || '—'}</td>
             <td>${v.linha || '—'}</td>
+            <td style="font-weight:600;color:#334155;">${vendedor}</td>
             <td class="r">R$ ${fmtBRL(valor)}</td>
             <td class="r" style="color:${cor};font-weight:800;">R$ ${fmtBRL(com)}</td>
           </tr>`;
@@ -1826,13 +1828,13 @@ ${!espelhoLiberado ? `
           </div>
           <table>
             <thead><tr>
-              <th>Ativação</th><th>Cliente</th><th>CNPJ</th><th>Modalidade</th><th>Linha</th>
+              <th>Ativação</th><th>Cliente</th><th>CNPJ</th><th>Modalidade</th><th>Linha</th><th>Vendedor</th>
               <th class="r">Valor</th><th class="r">Comissão</th>
             </tr></thead>
             <tbody>
               ${rows}
               <tr class="subtotal">
-                <td colspan="5" class="r">SUBTOTAL:</td>
+                <td colspan="6" class="r">SUBTOTAL:</td>
                 <td class="r">R$ ${fmtBRL(somaV)}</td>
                 <td class="r" style="color:${cor};">R$ ${fmtBRL(somaC)}</td>
               </tr>
